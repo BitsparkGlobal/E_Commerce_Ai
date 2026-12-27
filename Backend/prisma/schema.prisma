@@ -1,0 +1,2825 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  LOCKED
+  DISABLED
+}
+
+enum OtpPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  SENSITIVE_ACTION
+  LOGIN_VERIFICATION
+}
+
+model Organization {
+  id              String   @id @default(uuid()) @db.Char(36)
+  name            String   @db.VarChar(180)
+  slug            String   @unique @db.VarChar(120)
+  legalName       String?  @db.VarChar(255)
+  defaultCurrency String   @default("USD") @db.Char(3)
+  timezone        String   @default("UTC") @db.VarChar(64)
+  creditLimit     Decimal  @default(0.00) @db.Decimal(18, 2)
+  isActive        Boolean  @default(true)
+  metadata        Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  brands           Brand[]
+  stores           Store[]
+  users            User[]
+  roles            Role[]
+  sessions         Session[]
+  auditLogs        AuditLog[]
+  securityEvents   SecurityEvent[]
+  systemSettings   SystemSetting[]
+  adminPreferences AdminPreference[]
+  savedViews       SavedView[]
+  notifications    Notification[]
+  products         Product[]
+  productTemplates ProductTemplate[]
+  categories       Category[]
+  collections      Collection[]
+  colors           Color[]
+  sizes            Size[]
+  fabrics          Fabric[]
+  sizeCharts       SizeChart[]
+  attributeDefs    AttributeDefinition[]
+  tags             Tag[]
+  mediaAssets      MediaAsset[]
+  skuSequences     SkuSequence[]
+  importJobs       ImportJob[]
+  outboxEvents     OutboxEvent[]
+  warehouses       Warehouse[]
+  inventoryBalances InventoryBalance[]
+  inventoryMovements InventoryMovement[]
+  saleSchedules    SalePriceSchedule[]
+  warehouseLocations WarehouseLocation[]
+  inventoryTransfers InventoryTransfer[]
+  goodsReceipts      GoodsReceipt[]
+  adjustmentRequests InventoryAdjustmentRequest[]
+  stockCounts        StockCount[]
+  costLayers         InventoryCostLayer[]
+  reorderPolicies    ReorderPolicy[]
+  orderSequences     OrderSequence[]
+  orders             Order[]
+  coupons            Coupon[]
+  shoppingCarts      ShoppingCart[]
+  shipmentSequences  ShipmentSequence[]
+  courierAccounts    CourierAccount[]
+  shippingRateCards  ShippingRateCard[]
+  shipments          Shipment[]
+  shipmentManifests  ShipmentManifest[]
+  courierSettlements CourierSettlement[]
+  deliveryRiders     DeliveryRider[]
+  returnSequences    ReturnSequence[]
+  returnPolicies     ReturnPolicy[]
+  returnRequests     ReturnRequest[]
+  exchangeRequests   ExchangeRequest[]
+  refundRequests     RefundRequest[]
+  storeCreditAccounts StoreCreditAccount[]
+  customerSequences  CustomerSequence[]
+  customers           Customer[]
+  customerSegments    CustomerSegment[]
+  customerAutomations CustomerAutomationRule[]
+  auraConversations   AuraConversation[]
+  auraMemories        AuraMemory[]
+  auraApprovals       AuraApproval[]
+  auraAuditEvents     AuraAuditEvent[]
+  auraKnowledgeDocs   AuraKnowledgeDocument[]
+
+  @@index([isActive])
+  @@map("organizations")
+}
+
+model Brand {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  name           String   @db.VarChar(150)
+  slug           String   @db.VarChar(120)
+  description    String?  @db.Text
+  logoUrl        String?  @db.VarChar(500)
+  isActive       Boolean  @default(true)
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  stores       Store[]
+  products     Product[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId, isActive])
+  @@map("brands")
+}
+
+model Store {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  brandId        String?  @db.Char(36)
+  name           String   @db.VarChar(150)
+  code           String   @db.VarChar(50)
+  type           String   @default("ONLINE") @db.VarChar(32)
+  currency       String   @default("USD") @db.Char(3)
+  taxRate        Decimal  @default(0.0000) @db.Decimal(7, 4)
+  timezone       String   @default("UTC") @db.VarChar(64)
+  isActive       Boolean  @default(true)
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  brand            Brand?            @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  adminPreferences AdminPreference[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, isActive])
+  @@index([brandId])
+  @@map("stores")
+}
+
+model User {
+  id                    String     @id @default(uuid()) @db.Char(36)
+  organizationId        String     @db.Char(36)
+  email                 String     @db.VarChar(191)
+  passwordHash          String     @db.VarChar(255)
+  firstName             String     @db.VarChar(100)
+  lastName              String     @db.VarChar(100)
+  phone                 String?    @db.VarChar(32)
+  emailVerifiedAt       DateTime?
+  mfaEnabled            Boolean    @default(false)
+  mfaRequired           Boolean    @default(false)
+  mustChangePassword    Boolean    @default(false)
+  status                UserStatus @default(PENDING_VERIFICATION)
+  failedLoginAttempts   Int        @default(0)
+  lockedUntil           DateTime?
+  lastLoginAt           DateTime?
+  passwordChangedAt     DateTime?
+  acceptedTermsAt       DateTime?
+  metadata              Json?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  organization           Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userRoles              UserRole[]
+  sessions               Session[]
+  refreshTokens          RefreshToken[]
+  verificationChallenges VerificationChallenge[]
+  passwordResetGrants    PasswordResetGrant[]
+  oauthAccounts          OAuthAccount[]
+  twoFactorAuth          TwoFactorAuthentication?
+  recoveryCodes          RecoveryCode[]
+  securityEvents         SecurityEvent[]
+  auditLogs              AuditLog[]
+  adminPreference        AdminPreference?
+  moduleFavorites        ModuleFavorite[]
+  recentModules          RecentModule[]
+  savedViews             SavedView[]
+  notificationRecipients NotificationRecipient[]
+
+  @@unique([organizationId, email])
+  @@index([organizationId, status])
+  @@index([email])
+  @@map("users")
+}
+
+model Role {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  name           String   @db.VarChar(100)
+  slug           String   @db.VarChar(100)
+  description    String?  @db.VarChar(255)
+  isSystem       Boolean  @default(false)
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId])
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(uuid()) @db.Char(36)
+  module      String   @db.VarChar(64)
+  action      String   @db.VarChar(64)
+  resource    String   @db.VarChar(100)
+  code        String   @unique @db.VarChar(160)
+  description String?  @db.VarChar(255)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  rolePermissions RolePermission[]
+
+  @@index([module])
+  @@map("permissions")
+}
+
+model UserRole {
+  id         String   @id @default(uuid()) @db.Char(36)
+  userId     String   @db.Char(36)
+  roleId     String   @db.Char(36)
+  assignedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  id           String   @id @default(uuid()) @db.Char(36)
+  roleId       String   @db.Char(36)
+  permissionId String   @db.Char(36)
+  grantedAt    DateTime @default(now())
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model Session {
+  id             String    @id @default(uuid()) @db.Char(36)
+  organizationId String    @db.Char(36)
+  userId         String    @db.Char(36)
+  tokenFamily    String    @db.Char(36)
+  deviceName     String?   @db.VarChar(150)
+  browser        String?   @db.VarChar(120)
+  os             String?   @db.VarChar(120)
+  ipAddress      String?   @db.VarChar(64)
+  userAgent      String?   @db.VarChar(500)
+  rememberMe     Boolean   @default(false)
+  mfaVerifiedAt  DateTime?
+  lastActiveAt   DateTime  @default(now())
+  idleExpiresAt  DateTime?
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  revokedReason  String?   @db.VarChar(150)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([organizationId, userId])
+  @@index([tokenFamily])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model RefreshToken {
+  id                String    @id @default(uuid()) @db.Char(36)
+  sessionId         String    @db.Char(36)
+  userId            String    @db.Char(36)
+  tokenFamily       String    @db.Char(36)
+  tokenHash         String    @unique @db.VarChar(128)
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  replacedByTokenId String?   @db.Char(36)
+  createdAt         DateTime  @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([userId])
+  @@index([tokenFamily])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model VerificationChallenge {
+  id                String     @id @default(uuid()) @db.Char(36)
+  userId            String     @db.Char(36)
+  purpose           OtpPurpose
+  codeHash          String     @db.VarChar(128)
+  attempts          Int        @default(0)
+  maxAttempts       Int        @default(5)
+  expiresAt         DateTime
+  resendAvailableAt DateTime
+  consumedAt        DateTime?
+  invalidatedAt     DateTime?
+  metadata          Json?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("verification_challenges")
+}
+
+model PasswordResetGrant {
+  id         String    @id @default(uuid()) @db.Char(36)
+  userId     String    @db.Char(36)
+  tokenHash  String    @unique @db.VarChar(128)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  ipAddress  String?   @db.VarChar(64)
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_reset_grants")
+}
+
+model OAuthAccount {
+  id                String   @id @default(uuid()) @db.Char(36)
+  userId            String   @db.Char(36)
+  provider          String   @db.VarChar(50)
+  providerAccountId String   @db.VarChar(191)
+  email             String   @db.VarChar(191)
+  emailVerified     Boolean  @default(false)
+  metadata          Json?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("oauth_accounts")
+}
+
+model LoginAttempt {
+  id            String   @id @default(uuid()) @db.Char(36)
+  email         String   @db.VarChar(191)
+  ipAddress     String?  @db.VarChar(64)
+  userAgent     String?  @db.VarChar(500)
+  succeeded     Boolean
+  failureReason String?  @db.VarChar(120)
+  createdAt     DateTime @default(now())
+
+  @@index([email, createdAt])
+  @@index([ipAddress, createdAt])
+  @@map("login_attempts")
+}
+
+model SecurityEvent {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  userId         String?  @db.Char(36)
+  type           String   @db.VarChar(80)
+  severity       String   @default("INFO") @db.VarChar(20)
+  ipAddress      String?  @db.VarChar(64)
+  userAgent      String?  @db.VarChar(500)
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, type, createdAt])
+  @@index([userId, createdAt])
+  @@map("security_events")
+}
+
+model TwoFactorAuthentication {
+  id              String    @id @default(uuid()) @db.Char(36)
+  userId          String    @unique @db.Char(36)
+  secretEncrypted String    @db.VarChar(512)
+  enabled         Boolean   @default(false)
+  verifiedAt      DateTime?
+  lastUsedStep    Int?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("two_factor_authentication")
+}
+
+model RecoveryCode {
+  id        String    @id @default(uuid()) @db.Char(36)
+  userId    String    @db.Char(36)
+  codeHash  String    @unique @db.VarChar(128)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("recovery_codes")
+}
+
+model AuditLog {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  userId         String?  @db.Char(36)
+  module         String   @db.VarChar(64)
+  action         String   @db.VarChar(64)
+  entityType     String   @db.VarChar(100)
+  entityId       String?  @db.VarChar(100)
+  ipAddress      String?  @db.VarChar(64)
+  changes        Json?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, module, entityType])
+  @@index([userId])
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  namespace      String   @default("global") @db.VarChar(64)
+  key            String   @db.VarChar(120)
+  value          Json
+  isEncrypted    Boolean  @default(false)
+  description    String?  @db.VarChar(255)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, namespace, key])
+  @@index([organizationId, namespace])
+  @@map("system_settings")
+}
+
+// =========================================================================
+// Phase 2 — Administrative Preferences, Favorites, Views & Notifications
+// =========================================================================
+
+model AdminPreference {
+  id                  String   @id @default(uuid()) @db.Char(36)
+  organizationId      String   @db.Char(36)
+  userId              String   @unique @db.Char(36)
+  activeStoreId       String?  @db.Char(36)
+  sidebarMode         String   @default("hidden") @db.VarChar(20) // hidden | compact | expanded
+  defaultLandingRoute String   @default("/admin/dashboard") @db.VarChar(180)
+  tableDensity        String   @default("comfortable") @db.VarChar(20) // compact | comfortable | spacious
+  dashboardConfig     Json?
+  metadata            Json?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeStore  Store?       @relation(fields: [activeStoreId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([activeStoreId])
+  @@map("admin_preferences")
+}
+
+model ModuleFavorite {
+  id        String   @id @default(uuid()) @db.Char(36)
+  userId    String   @db.Char(36)
+  moduleId  String   @db.VarChar(24) // e.g., M01..M30
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, moduleId])
+  @@index([userId])
+  @@map("module_favorites")
+}
+
+model RecentModule {
+  id        String   @id @default(uuid()) @db.Char(36)
+  userId    String   @db.Char(36)
+  moduleId  String   @db.VarChar(24)
+  path      String   @db.VarChar(255)
+  title     String   @db.VarChar(140)
+  visitedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, moduleId])
+  @@index([userId, visitedAt])
+  @@map("recent_modules")
+}
+
+model SavedView {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  userId         String   @db.Char(36)
+  moduleId       String   @db.VarChar(24)
+  name           String   @db.VarChar(120)
+  description    String?  @db.VarChar(255)
+  config         Json
+  isDefault      Boolean  @default(false)
+  isShared       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, userId, moduleId])
+  @@map("saved_views")
+}
+
+model Notification {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  category       String   @default("SYSTEM") @db.VarChar(40) // ORDERS | INVENTORY | PAYMENTS | CUSTOMERS | SHIPPING | SECURITY | MARKETING | SYSTEM | AI
+  priority       String   @default("NORMAL") @db.VarChar(20) // LOW | NORMAL | HIGH | URGENT
+  title          String   @db.VarChar(180)
+  message        String   @db.Text
+  actionUrl      String?  @db.VarChar(255)
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  organization Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  recipients   NotificationRecipient[]
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, category])
+  @@map("notifications")
+}
+
+model NotificationRecipient {
+  id             String    @id @default(uuid()) @db.Char(36)
+  notificationId String    @db.Char(36)
+  userId         String    @db.Char(36)
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, userId])
+  @@index([userId, readAt])
+  @@map("notification_recipients")
+}
+
+// ============================================================================
+// PHASE 3: M02 Products, M03 Variants, M04 Categories & Collections
+// ============================================================================
+
+enum ProductLifecycleStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  SCHEDULED
+  PUBLISHED
+  HIDDEN
+  ARCHIVED
+  DISCONTINUED
+}
+
+enum ProductTypeCode {
+  SIMPLE
+  VARIABLE
+  CLOTHING
+  ACCESSORY
+  STITCHED_GARMENT
+  UNSTITCHED_FABRIC
+  FABRIC_BY_LENGTH
+  BUNDLE
+  SET
+  MADE_TO_ORDER
+  PREORDER
+  LIMITED_EDITION
+}
+
+enum CollectionType {
+  MANUAL
+  SMART
+  SEASONAL
+  LIMITED_EDITION
+  FEATURED
+  SCHEDULED
+  PROMOTIONAL
+  NEW_ARRIVALS
+}
+
+enum CatalogMediaStatus {
+  UPLOADED
+  QUEUED
+  PROCESSING
+  READY
+  FAILED
+  QUARANTINED
+}
+
+enum CatalogImportStatus {
+  PENDING
+  VALIDATING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum BarcodeType {
+  CODE128
+  EAN13
+  UPCA
+  QR
+  INTERNAL
+}
+
+model ProductTemplate {
+  id             String          @id @default(uuid()) @db.Char(36)
+  organizationId String          @db.Char(36)
+  name           String          @db.VarChar(120)
+  code           String          @db.VarChar(60)
+  productType    ProductTypeCode @default(CLOTHING)
+  description    String?         @db.VarChar(255)
+  defaultConfig  Json
+  isActive       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  products     Product[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, isActive])
+  @@map("catalog_product_templates")
+}
+
+model Product {
+  id                  String                 @id @default(uuid()) @db.Char(36)
+  organizationId      String                 @db.Char(36)
+  brandId             String?                @db.Char(36)
+  templateId          String?                @db.Char(36)
+  sizeChartId         String?                @db.Char(36)
+  primaryCategoryId   String?                @db.Char(36)
+  productCode         String                 @db.VarChar(64)
+  name                String                 @db.VarChar(220)
+  slug                String                 @db.VarChar(220)
+  productType         ProductTypeCode        @default(CLOTHING)
+  status              ProductLifecycleStatus @default(DRAFT)
+  shortDescription    String?                @db.VarChar(500)
+  description         String?                @db.Text
+  unitOfMeasure       String                 @default("PIECE") @db.VarChar(24)
+  quantityIncrement   Decimal                @default(1.000) @db.Decimal(10, 3)
+  gender              String?                @db.VarChar(32)
+  season              String?                @db.VarChar(48)
+  occasion            String?                @db.VarChar(64)
+  countryOfOrigin     String?                @db.VarChar(64)
+  fabricComposition   Json?
+  gsm                 Int?
+  fitType             String?                @db.VarChar(48)
+  careInstructions    Json?
+  costPrice           Decimal                @default(0.00) @db.Decimal(14, 2)
+  sellingPrice        Decimal                @default(0.00) @db.Decimal(14, 2)
+  compareAtPrice      Decimal?               @db.Decimal(14, 2)
+  wholesalePrice      Decimal?               @db.Decimal(14, 2)
+  minSellingPrice     Decimal?               @db.Decimal(14, 2)
+  currency            String                 @default("PKR") @db.Char(3)
+  taxClass            String?                @db.VarChar(32)
+  trackInventory      Boolean                @default(true)
+  allowBackorder      Boolean                @default(false)
+  reorderThreshold    Int                    @default(10)
+  weightGrams         Decimal?               @db.Decimal(10, 2)
+  dimensionsCm        Json?
+  seoTitle            String?                @db.VarChar(180)
+  seoDescription      String?                @db.VarChar(320)
+  canonicalUrl        String?                @db.VarChar(500)
+  isFeatured          Boolean                @default(false)
+  isNewArrival        Boolean                @default(false)
+  completenessScore   Int                    @default(0)
+  version             Int                    @default(1)
+  publishedAt         DateTime?
+  scheduledPublishAt  DateTime?
+  archivedAt          DateTime?
+  metadata            Json?
+  createdById         String?                @db.Char(36)
+  updatedById         String?                @db.Char(36)
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  organization      Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  brand             Brand?                  @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  template          ProductTemplate?        @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  sizeChart         SizeChart?              @relation(fields: [sizeChartId], references: [id], onDelete: SetNull)
+  primaryCategory   Category?               @relation("PrimaryCategoryProducts", fields: [primaryCategoryId], references: [id], onDelete: SetNull)
+  options           ProductOption[]
+  variants          ProductVariant[]
+  categories        CategoryProduct[]
+  collections       CollectionProduct[]
+  tags              ProductTag[]
+  attributes        ProductAttributeValue[]
+  media             ProductMedia[]
+  statusHistory     ProductStatusHistory[]
+  revisions         ProductRevision[]
+  priceHistory      PriceHistory[]
+
+  @@unique([organizationId, slug])
+  @@unique([organizationId, productCode])
+  @@index([organizationId, status, archivedAt])
+  @@index([organizationId, primaryCategoryId])
+  @@index([organizationId, brandId])
+  @@index([organizationId, updatedAt])
+  @@map("catalog_products")
+}
+
+model ProductStatusHistory {
+  id             String                 @id @default(uuid()) @db.Char(36)
+  productId      String                 @db.Char(36)
+  previousStatus ProductLifecycleStatus
+  newStatus      ProductLifecycleStatus
+  actorId        String?                @db.Char(36)
+  reason         String?                @db.VarChar(500)
+  productVersion Int
+  createdAt      DateTime               @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, createdAt])
+  @@map("catalog_product_status_history")
+}
+
+model ProductRevision {
+  id        String   @id @default(uuid()) @db.Char(36)
+  productId String   @db.Char(36)
+  version   Int
+  summary   String?  @db.VarChar(255)
+  snapshot  Json
+  status    String   @default("DRAFT") @db.VarChar(32)
+  actorId   String?  @db.Char(36)
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, version])
+  @@index([productId, createdAt])
+  @@map("catalog_product_revisions")
+}
+
+model ProductOption {
+  id        String   @id @default(uuid()) @db.Char(36)
+  productId String   @db.Char(36)
+  name      String   @db.VarChar(80)
+  code      String   @db.VarChar(48)
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  product Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+  values  ProductOptionValue[]
+
+  @@unique([productId, code])
+  @@map("catalog_product_options")
+}
+
+model ProductOptionValue {
+  id        String   @id @default(uuid()) @db.Char(36)
+  optionId  String   @db.Char(36)
+  label     String   @db.VarChar(80)
+  code      String   @db.VarChar(48)
+  swatchHex String?  @db.VarChar(16)
+  position  Int      @default(0)
+  isActive  Boolean  @default(true)
+
+  option             ProductOption        @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  variantOptionLinks VariantOptionValue[]
+
+  @@unique([optionId, code])
+  @@map("catalog_product_option_values")
+}
+
+model ProductVariant {
+  id                   String      @id @default(uuid()) @db.Char(36)
+  organizationId       String      @db.Char(36)
+  productId            String      @db.Char(36)
+  combinationSignature String      @db.VarChar(255)
+  title                String      @db.VarChar(180)
+  sku                  String      @db.VarChar(100)
+  barcode              String?     @db.VarChar(64)
+  barcodeType          BarcodeType @default(INTERNAL)
+  costPrice            Decimal?    @db.Decimal(14, 2)
+  sellingPrice         Decimal?    @db.Decimal(14, 2)
+  compareAtPrice       Decimal?    @db.Decimal(14, 2)
+  weightGrams          Decimal?    @db.Decimal(10, 2)
+  isActive             Boolean     @default(true)
+  isExcluded           Boolean     @default(false)
+  position             Int         @default(0)
+  archivedAt           DateTime?
+  metadata             Json?
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  product      Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+  optionValues VariantOptionValue[]
+  priceHistory PriceHistory[]
+  inventoryBalances InventoryBalance[]
+  inventoryMovements InventoryMovement[]
+  reservations InventoryReservation[]
+  stockAlerts  StockAlert[]
+
+  @@unique([organizationId, sku])
+  @@unique([productId, combinationSignature])
+  @@index([organizationId, barcode])
+  @@index([productId, isActive, isExcluded])
+  @@map("catalog_product_variants")
+}
+
+model VariantOptionValue {
+  variantId     String @db.Char(36)
+  optionValueId String @db.Char(36)
+
+  variant     ProductVariant     @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  optionValue ProductOptionValue @relation(fields: [optionValueId], references: [id], onDelete: Cascade)
+
+  @@id([variantId, optionValueId])
+  @@map("catalog_variant_option_values")
+}
+
+model SkuSequence {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  prefix         String   @db.VarChar(80)
+  lastValue      Int      @default(0)
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, prefix])
+  @@map("catalog_sku_sequences")
+}
+
+model Category {
+  id             String    @id @default(uuid()) @db.Char(36)
+  organizationId String    @db.Char(36)
+  parentId       String?   @db.Char(36)
+  name           String    @db.VarChar(140)
+  slug           String    @db.VarChar(160)
+  code           String?   @db.VarChar(32)
+  description    String?   @db.Text
+  imageUrl       String?   @db.VarChar(500)
+  seoTitle       String?   @db.VarChar(180)
+  seoDescription String?   @db.VarChar(320)
+  position       Int       @default(0)
+  isActive       Boolean   @default(true)
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization    Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  parent          Category?         @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children        Category[]        @relation("CategoryHierarchy")
+  ancestors       CategoryClosure[] @relation("DescendantLinks")
+  descendants     CategoryClosure[] @relation("AncestorLinks")
+  productLinks    CategoryProduct[]
+  primaryProducts Product[]         @relation("PrimaryCategoryProducts")
+
+  @@unique([organizationId, slug])
+  @@index([organizationId, parentId, position])
+  @@map("catalog_categories")
+}
+
+model CategoryClosure {
+  ancestorId   String @db.Char(36)
+  descendantId String @db.Char(36)
+  depth        Int
+
+  ancestor   Category @relation("AncestorLinks", fields: [ancestorId], references: [id], onDelete: Cascade)
+  descendant Category @relation("DescendantLinks", fields: [descendantId], references: [id], onDelete: Cascade)
+
+  @@id([ancestorId, descendantId])
+  @@index([descendantId, depth])
+  @@map("catalog_category_closures")
+}
+
+model CategoryProduct {
+  categoryId String @db.Char(36)
+  productId  String @db.Char(36)
+  position   Int    @default(0)
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([categoryId, productId])
+  @@map("catalog_category_products")
+}
+
+model Collection {
+  id             String         @id @default(uuid()) @db.Char(36)
+  organizationId String         @db.Char(36)
+  name           String         @db.VarChar(160)
+  slug           String         @db.VarChar(180)
+  type           CollectionType @default(MANUAL)
+  description    String?        @db.Text
+  bannerUrl      String?        @db.VarChar(500)
+  ruleAst        Json?
+  sortOrder      String         @default("MANUAL") @db.VarChar(32)
+  isActive       Boolean        @default(true)
+  startAt        DateTime?
+  endAt          DateTime?
+  seoTitle       String?        @db.VarChar(180)
+  seoDescription String?        @db.VarChar(320)
+  version        Int            @default(1)
+  archivedAt     DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  organization Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  products     CollectionProduct[]
+  ruleVersions CollectionRuleVersion[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId, type, isActive])
+  @@map("catalog_collections")
+}
+
+model CollectionProduct {
+  collectionId String   @db.Char(36)
+  productId    String   @db.Char(36)
+  position     Int      @default(0)
+  source       String   @default("MANUAL") @db.VarChar(16) // MANUAL | SMART
+  addedAt      DateTime @default(now())
+
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  product    Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, productId])
+  @@map("catalog_collection_products")
+}
+
+model CollectionRuleVersion {
+  id           String   @id @default(uuid()) @db.Char(36)
+  collectionId String   @db.Char(36)
+  version      Int
+  ruleAst      Json
+  actorId      String?  @db.Char(36)
+  createdAt    DateTime @default(now())
+
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@unique([collectionId, version])
+  @@map("catalog_collection_rule_versions")
+}
+
+model Color {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  name           String   @db.VarChar(80)
+  code           String   @db.VarChar(32)
+  family         String   @db.VarChar(48)
+  hex            String   @db.VarChar(7)
+  swatchUrl      String?  @db.VarChar(500)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, code])
+  @@index([organizationId, family])
+  @@map("catalog_colors")
+}
+
+model Size {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  label          String   @db.VarChar(32)
+  code           String   @db.VarChar(24)
+  sizeGroup      String   @default("ALPHA") @db.VarChar(32)
+  position       Int      @default(0)
+  isActive       Boolean  @default(true)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, code])
+  @@index([organizationId, sizeGroup, position])
+  @@map("catalog_sizes")
+}
+
+model Fabric {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  name           String   @db.VarChar(120)
+  code           String   @db.VarChar(40)
+  composition    Json
+  gsm            Int?
+  weave          String?  @db.VarChar(64)
+  stretch        String?  @db.VarChar(32)
+  breathability  String?  @db.VarChar(32)
+  season         String?  @db.VarChar(48)
+  origin         String?  @db.VarChar(64)
+  careNotes      String?  @db.Text
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, code])
+  @@map("catalog_fabrics")
+}
+
+model SizeChart {
+  id              String   @id @default(uuid()) @db.Char(36)
+  organizationId  String   @db.Char(36)
+  name            String   @db.VarChar(140)
+  categoryHint    String?  @db.VarChar(80)
+  measurementType String   @default("GARMENT") @db.VarChar(24) // BODY | GARMENT
+  baseUnit        String   @default("CM") @db.VarChar(8)
+  version         Int      @default(1)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  measurements SizeMeasurement[]
+  products     Product[]
+
+  @@index([organizationId, isActive])
+  @@map("catalog_size_charts")
+}
+
+model SizeMeasurement {
+  id          String   @id @default(uuid()) @db.Char(36)
+  sizeChartId String   @db.Char(36)
+  sizeLabel   String   @db.VarChar(32)
+  dimension   String   @db.VarChar(64)
+  valueCm     Decimal  @db.Decimal(8, 2)
+  toleranceCm Decimal? @db.Decimal(6, 2)
+
+  sizeChart SizeChart @relation(fields: [sizeChartId], references: [id], onDelete: Cascade)
+
+  @@unique([sizeChartId, sizeLabel, dimension])
+  @@map("catalog_size_measurements")
+}
+
+model AttributeDefinition {
+  id              String   @id @default(uuid()) @db.Char(36)
+  organizationId  String   @db.Char(36)
+  key             String   @db.VarChar(64)
+  label           String   @db.VarChar(120)
+  dataType        String   @db.VarChar(32)
+  options         Json?
+  isRequired      Boolean  @default(false)
+  isFilterable    Boolean  @default(true)
+  isSearchable    Boolean  @default(true)
+  productTypes    Json?
+  displayOrder    Int      @default(0)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  organization Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  values       ProductAttributeValue[]
+
+  @@unique([organizationId, key])
+  @@map("catalog_attribute_definitions")
+}
+
+model ProductAttributeValue {
+  id          String @id @default(uuid()) @db.Char(36)
+  productId   String @db.Char(36)
+  attributeId String @db.Char(36)
+  valueJson   Json
+
+  product   Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  attribute AttributeDefinition @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, attributeId])
+  @@map("catalog_product_attribute_values")
+}
+
+model Tag {
+  id             String @id @default(uuid()) @db.Char(36)
+  organizationId String @db.Char(36)
+  name           String @db.VarChar(80)
+  slug           String @db.VarChar(100)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  products     ProductTag[]
+
+  @@unique([organizationId, slug])
+  @@map("catalog_tags")
+}
+
+model ProductTag {
+  productId String @db.Char(36)
+  tagId     String @db.Char(36)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  tag     Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([productId, tagId])
+  @@map("catalog_product_tags")
+}
+
+model MediaAsset {
+  id             String             @id @default(uuid()) @db.Char(36)
+  organizationId String             @db.Char(36)
+  filename       String             @db.VarChar(255)
+  mimeType       String             @db.VarChar(120)
+  sizeBytes      Int
+  checksumSha256 String             @db.Char(64)
+  storageKey     String             @db.VarChar(500)
+  publicUrl      String             @db.VarChar(500)
+  width          Int?
+  height         Int?
+  altText        String?            @db.VarChar(255)
+  status         CatalogMediaStatus @default(UPLOADED)
+  derivatives    Json?
+  metadata       Json?
+  createdAt      DateTime           @default(now())
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  productLinks ProductMedia[]
+
+  @@index([organizationId, checksumSha256])
+  @@index([organizationId, status])
+  @@map("catalog_media_assets")
+}
+
+model ProductMedia {
+  id         String  @id @default(uuid()) @db.Char(36)
+  productId  String  @db.Char(36)
+  assetId    String  @db.Char(36)
+  variantId  String? @db.Char(36)
+  position   Int     @default(0)
+  isFeatured Boolean @default(false)
+
+  product Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  asset   MediaAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, assetId])
+  @@map("catalog_product_media")
+}
+
+model PriceHistory {
+  id            String    @id @default(uuid()) @db.Char(36)
+  productId     String    @db.Char(36)
+  variantId     String?   @db.Char(36)
+  currency      String    @default("PKR") @db.Char(3)
+  previousPrice Decimal?  @db.Decimal(14, 2)
+  newPrice      Decimal   @db.Decimal(14, 2)
+  source        String    @default("MANUAL") @db.VarChar(32)
+  reason        String?   @db.VarChar(255)
+  actorId       String?   @db.Char(36)
+  effectiveFrom DateTime  @default(now())
+  effectiveTo   DateTime?
+  createdAt     DateTime  @default(now())
+
+  product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([productId, createdAt])
+  @@index([variantId, createdAt])
+  @@map("catalog_price_history")
+}
+
+model ImportJob {
+  id             String              @id @default(uuid()) @db.Char(36)
+  organizationId String              @db.Char(36)
+  filename       String              @db.VarChar(255)
+  mode           String              @default("CREATE_AND_UPDATE") @db.VarChar(32)
+  status         CatalogImportStatus @default(PENDING)
+  totalRows      Int                 @default(0)
+  processedRows  Int                 @default(0)
+  succeededRows  Int                 @default(0)
+  failedRows     Int                 @default(0)
+  errorReport    Json?
+  actorId        String?             @db.Char(36)
+  createdAt      DateTime            @default(now())
+  completedAt    DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status, createdAt])
+  @@map("catalog_import_jobs")
+}
+
+model OutboxEvent {
+  id             String    @id @default(uuid()) @db.Char(36)
+  organizationId String    @db.Char(36)
+  eventType      String    @db.VarChar(120)
+  eventVersion   Int       @default(1)
+  aggregateType  String    @db.VarChar(64)
+  aggregateId    String    @db.Char(36)
+  payload        Json
+  status         String    @default("PENDING") @db.VarChar(24) // PENDING | PUBLISHED | FAILED
+  attempts       Int       @default(0)
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([organizationId, eventType])
+  @@map("catalog_outbox_events")
+}
+
+model IdempotencyRecord {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  key            String   @db.VarChar(160)
+  responseJson   Json
+  createdAt      DateTime @default(now())
+  expiresAt      DateTime
+
+  @@unique([organizationId, key])
+  @@index([expiresAt])
+  @@map("catalog_idempotency_records")
+}
+
+// ============================================================================
+// PHASE 3.13: Authoritative Inventory Engine, Ledger, Reservations & Sales
+// ============================================================================
+
+enum InventoryMovementType {
+  OPENING_STOCK
+  PURCHASE_RECEIPT
+  MANUAL_INCREASE
+  MANUAL_DECREASE
+  ORDER_RESERVATION
+  RESERVATION_RELEASE
+  ORDER_DISPATCH
+  CUSTOMER_RETURN
+  DAMAGED_STOCK
+  QUARANTINE
+  QUALITY_RELEASE
+  STOCK_TRANSFER_OUT
+  STOCK_TRANSFER_IN
+  STOCK_WRITE_OFF
+  STOCK_CORRECTION
+  RESERVATION_EXPIRY
+}
+
+enum ReservationStatus {
+  ACTIVE
+  RELEASED
+  DISPATCHED
+  EXPIRED
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED
+  DIRECT_SALE
+}
+
+enum SaleScheduleStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  PAUSED
+  EXPIRED
+  CANCELLED
+}
+
+model Warehouse {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  name           String   @db.VarChar(140)
+  code           String   @db.VarChar(40)
+  warehouseType  String   @default("MAIN_WAREHOUSE") @db.VarChar(40)
+  city           String?  @db.VarChar(80)
+  province       String?  @db.VarChar(80)
+  country        String   @default("Pakistan") @db.VarChar(80)
+  postalCode     String?  @db.VarChar(20)
+  address        String?  @db.VarChar(255)
+  phone          String?  @db.VarChar(40)
+  email          String?  @db.VarChar(140)
+  managerName    String?  @db.VarChar(140)
+  timezone       String   @default("Asia/Karachi") @db.VarChar(64)
+  priority       Int      @default(1)
+  capacityUnits  Int      @default(10000)
+  canReceive     Boolean  @default(true)
+  canShip        Boolean  @default(true)
+  canPickup      Boolean  @default(false)
+  canReturn      Boolean  @default(true)
+  metadata       Json?
+  isDefault      Boolean  @default(false)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization        Organization                 @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  balances            InventoryBalance[]
+  movements           InventoryMovement[]
+  reservations        InventoryReservation[]
+  alerts              StockAlert[]
+  locations           WarehouseLocation[]
+  outboundTransfers   InventoryTransfer[]          @relation("TransferSource")
+  inboundTransfers    InventoryTransfer[]          @relation("TransferDestination")
+  goodsReceipts       GoodsReceipt[]
+  adjustmentRequests  InventoryAdjustmentRequest[]
+  stockCounts         StockCount[]
+  costLayers          InventoryCostLayer[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, isActive])
+  @@map("inv_warehouses")
+}
+
+model InventoryBalance {
+  id                String   @id @default(uuid()) @db.Char(36)
+  organizationId    String   @db.Char(36)
+  variantId         String   @db.Char(36)
+  warehouseId       String   @db.Char(36)
+  defaultLocationId String?  @db.Char(36)
+  onHand            Int      @default(0)
+  reserved          Int      @default(0)
+  damaged           Int      @default(0)
+  quarantined       Int      @default(0)
+  blocked           Int      @default(0)
+  incoming          Int      @default(0)
+  inTransit         Int      @default(0)
+  safetyStock       Int      @default(0)
+  lowStockThreshold Int      @default(20)
+  criticalThreshold Int      @default(5)
+  reorderPoint      Int      @default(25)
+  reorderQuantity   Int      @default(50)
+  version           Int      @default(1)
+  updatedAt         DateTime @updatedAt
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  variant      ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  warehouse    Warehouse      @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, variantId, warehouseId])
+  @@index([organizationId, warehouseId])
+  @@index([variantId])
+  @@map("inv_balances")
+}
+
+model InventoryMovement {
+  id               String                @id @default(uuid()) @db.Char(36)
+  organizationId   String                @db.Char(36)
+  variantId        String                @db.Char(36)
+  warehouseId      String                @db.Char(36)
+  sourceLocationId String?               @db.Char(36)
+  destLocationId   String?               @db.Char(36)
+  type             InventoryMovementType
+  quantityDelta    Int
+  onHandDelta      Int                   @default(0)
+  reservedDelta    Int                   @default(0)
+  damagedDelta     Int                   @default(0)
+  quarantineDelta  Int                   @default(0)
+  previousOnHand   Int
+  newOnHand        Int
+  unitCost         Decimal?              @db.Decimal(14, 2)
+  totalCost        Decimal?              @db.Decimal(16, 2)
+  referenceType    String?               @db.VarChar(48)
+  referenceId      String?               @db.VarChar(100)
+  correlationId    String?               @db.VarChar(100)
+  reason           String?               @db.VarChar(255)
+  idempotencyKey   String?               @db.VarChar(160)
+  actorId          String?               @db.Char(36)
+  createdAt        DateTime              @default(now())
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  variant      ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  warehouse    Warehouse      @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, variantId, createdAt])
+  @@index([organizationId, type, createdAt])
+  @@map("inv_movements")
+}
+
+model InventoryReservation {
+  id             String            @id @default(uuid()) @db.Char(36)
+  organizationId String            @db.Char(36)
+  variantId      String            @db.Char(36)
+  warehouseId    String            @db.Char(36)
+  quantity       Int
+  status         ReservationStatus @default(ACTIVE)
+  referenceId    String?           @db.VarChar(100)
+  idempotencyKey String?           @db.VarChar(160)
+  expiresAt      DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  warehouse Warehouse      @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, status, expiresAt])
+  @@index([variantId, warehouseId, status])
+  @@map("inv_reservations")
+}
+
+model StockAlert {
+  id             String    @id @default(uuid()) @db.Char(36)
+  organizationId String    @db.Char(36)
+  variantId      String    @db.Char(36)
+  warehouseId    String    @db.Char(36)
+  level          String    @db.VarChar(24) // LOW | CRITICAL | OUT_OF_STOCK
+  status         String    @default("OPEN") @db.VarChar(24) // OPEN | RESOLVED
+  availableQty   Int
+  thresholdQty   Int
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  warehouse Warehouse      @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status, level])
+  @@index([variantId, warehouseId, status])
+  @@map("inv_stock_alerts")
+}
+
+model SalePriceSchedule {
+  id              String             @id @default(uuid()) @db.Char(36)
+  organizationId  String             @db.Char(36)
+  productId       String             @db.Char(36)
+  variantId       String?            @db.Char(36)
+  colorCode       String?            @db.VarChar(32)
+  name            String             @db.VarChar(140)
+  discountType    DiscountType
+  discountValue   Decimal            @db.Decimal(14, 2)
+  regularPrice    Decimal            @db.Decimal(14, 2)
+  salePrice       Decimal            @db.Decimal(14, 2)
+  discountAmount  Decimal            @db.Decimal(14, 2)
+  discountPercent Decimal            @db.Decimal(7, 2)
+  startAt         DateTime
+  endAt           DateTime?
+  timezone        String             @default("Asia/Karachi") @db.VarChar(64)
+  status          SaleScheduleStatus @default(SCHEDULED)
+  createdById     String?            @db.Char(36)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, productId, status])
+  @@index([organizationId, startAt, endAt])
+  @@map("catalog_sale_schedules")
+}
+
+// ============================================================================
+// PHASE 4.1 - 4.14: Enterprise Inventory (M05) & Warehouse Management (M06)
+// ============================================================================
+
+model WarehouseLocation {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  warehouseId    String   @db.Char(36)
+  code           String   @db.VarChar(80)
+  locationType   String   @default("STORAGE") @db.VarChar(32) // RECEIVING | INSPECTION | STORAGE | PICKING | PACKING | DISPATCH | QUARANTINE | DAMAGED | RETURNS | OVERFLOW
+  zone           String   @db.VarChar(32)
+  aisle          String   @db.VarChar(24)
+  rack           String   @db.VarChar(24)
+  shelf          String   @db.VarChar(24)
+  bin            String   @db.VarChar(24)
+  capacityUnits  Int      @default(500)
+  occupiedUnits  Int      @default(0)
+  priority       Int      @default(1)
+  isBlocked      Boolean  @default(false)
+  isDefault      Boolean  @default(false)
+  layoutX        Int      @default(0)
+  layoutY        Int      @default(0)
+  layoutW        Int      @default(1)
+  layoutH        Int      @default(1)
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  warehouse    Warehouse    @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, warehouseId, code])
+  @@index([organizationId, warehouseId, locationType])
+  @@map("wh_locations")
+}
+
+model InventoryTransfer {
+  id                     String    @id @default(uuid()) @db.Char(36)
+  organizationId         String    @db.Char(36)
+  transferNumber         String    @db.VarChar(60)
+  sourceWarehouseId      String    @db.Char(36)
+  destinationWarehouseId String    @db.Char(36)
+  status                 String    @default("DRAFT") @db.VarChar(32) // DRAFT | REQUESTED | APPROVED | IN_TRANSIT | PARTIALLY_RECEIVED | RECEIVED | CANCELLED
+  notes                  String?   @db.Text
+  requestedById          String?   @db.Char(36)
+  approvedById           String?   @db.Char(36)
+  dispatchedAt           DateTime?
+  receivedAt             DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  organization         Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  sourceWarehouse      Warehouse               @relation("TransferSource", fields: [sourceWarehouseId], references: [id], onDelete: Restrict)
+  destinationWarehouse Warehouse               @relation("TransferDestination", fields: [destinationWarehouseId], references: [id], onDelete: Restrict)
+  lines                InventoryTransferLine[]
+
+  @@unique([organizationId, transferNumber])
+  @@index([organizationId, status])
+  @@map("inv_transfers")
+}
+
+model InventoryTransferLine {
+  id                 String @id @default(uuid()) @db.Char(36)
+  transferId         String @db.Char(36)
+  variantId          String @db.Char(36)
+  sku                String @db.VarChar(100)
+  requestedQty       Int
+  dispatchedQty      Int    @default(0)
+  receivedQty        Int    @default(0)
+  damagedQty         Int    @default(0)
+  unitCost           Decimal @default(0.00) @db.Decimal(14, 2)
+  discrepancyNote    String? @db.VarChar(255)
+
+  transfer InventoryTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  @@index([transferId])
+  @@index([variantId])
+  @@map("inv_transfer_lines")
+}
+
+model GoodsReceipt {
+  id             String    @id @default(uuid()) @db.Char(36)
+  organizationId String    @db.Char(36)
+  grnNumber      String    @db.VarChar(60)
+  warehouseId    String    @db.Char(36)
+  supplierName   String?   @db.VarChar(160)
+  poReference    String?   @db.VarChar(80)
+  invoiceNumber  String?   @db.VarChar(80)
+  status         String    @default("DRAFT") @db.VarChar(32) // DRAFT | SUBMITTED | INSPECTION | COMPLETED | CANCELLED
+  notes          String?   @db.Text
+  receivedById   String?   @db.Char(36)
+  receivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  warehouse    Warehouse          @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  lines        GoodsReceiptLine[]
+
+  @@unique([organizationId, grnNumber])
+  @@index([organizationId, status])
+  @@map("inv_goods_receipts")
+}
+
+model GoodsReceiptLine {
+  id             String  @id @default(uuid()) @db.Char(36)
+  receiptId      String  @db.Char(36)
+  variantId      String  @db.Char(36)
+  sku            String  @db.VarChar(100)
+  orderedQty     Int     @default(0)
+  receivedQty    Int
+  acceptedQty    Int     @default(0)
+  quarantinedQty Int     @default(0)
+  damagedQty     Int     @default(0)
+  rejectedQty    Int     @default(0)
+  unitCost       Decimal @default(0.00) @db.Decimal(14, 2)
+  batchNumber    String? @db.VarChar(80)
+  defectNotes    String? @db.VarChar(255)
+
+  receipt GoodsReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+
+  @@index([receiptId])
+  @@index([variantId])
+  @@map("inv_goods_receipt_lines")
+}
+
+model InventoryAdjustmentRequest {
+  id               String    @id @default(uuid()) @db.Char(36)
+  organizationId   String    @db.Char(36)
+  requestNumber    String    @db.VarChar(60)
+  warehouseId      String    @db.Char(36)
+  variantId        String    @db.Char(36)
+  sku              String    @db.VarChar(100)
+  adjustmentType   String    @db.VarChar(40) // INCREASE | DECREASE | DAMAGE | LOSS | THEFT | FOUND | SAMPLE | WRITE_OFF | CORRECTION
+  expectedOnHand   Int
+  quantityDelta    Int
+  unitCost         Decimal   @default(0.00) @db.Decimal(14, 2)
+  costImpact       Decimal   @default(0.00) @db.Decimal(16, 2)
+  reason           String    @db.VarChar(255)
+  notes            String?   @db.Text
+  status           String    @default("SUBMITTED") @db.VarChar(32) // DRAFT | SUBMITTED | APPROVED | REJECTED | POSTED
+  requestedById    String?   @db.Char(36)
+  approvedById     String?   @db.Char(36)
+  postedAt         DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  warehouse    Warehouse    @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, requestNumber])
+  @@index([organizationId, status])
+  @@map("inv_adjustment_requests")
+}
+
+model StockCount {
+  id             String    @id @default(uuid()) @db.Char(36)
+  organizationId String    @db.Char(36)
+  countNumber    String    @db.VarChar(60)
+  warehouseId    String    @db.Char(36)
+  countType      String    @default("CYCLE") @db.VarChar(32) // FULL | CYCLE | BLIND | CATEGORY
+  isBlind        Boolean   @default(false)
+  status         String    @default("IN_PROGRESS") @db.VarChar(32) // DRAFT | IN_PROGRESS | SUBMITTED | APPROVED | POSTED
+  notes          String?   @db.Text
+  createdById    String?   @db.Char(36)
+  approvedById   String?   @db.Char(36)
+  postedAt       DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  warehouse    Warehouse        @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  lines        StockCountLine[]
+
+  @@unique([organizationId, countNumber])
+  @@index([organizationId, status])
+  @@map("inv_stock_counts")
+}
+
+model StockCountLine {
+  id              String  @id @default(uuid()) @db.Char(36)
+  stockCountId    String  @db.Char(36)
+  variantId       String  @db.Char(36)
+  sku             String  @db.VarChar(100)
+  expectedQty     Int
+  countedQty      Int?
+  varianceQty     Int     @default(0)
+  unitCost        Decimal @default(0.00) @db.Decimal(14, 2)
+  varianceValue   Decimal @default(0.00) @db.Decimal(16, 2)
+
+  stockCount StockCount @relation(fields: [stockCountId], references: [id], onDelete: Cascade)
+
+  @@index([stockCountId])
+  @@index([variantId])
+  @@map("inv_stock_count_lines")
+}
+
+model InventoryCostLayer {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  warehouseId    String   @db.Char(36)
+  variantId      String   @db.Char(36)
+  sourceType     String   @db.VarChar(40) // OPENING | RECEIPT | TRANSFER_IN | RETURN
+  sourceRef      String?  @db.VarChar(100)
+  receivedQty    Int
+  remainingQty   Int
+  unitCost       Decimal  @db.Decimal(14, 2)
+  landedCost     Decimal  @default(0.00) @db.Decimal(14, 2)
+  receivedAt     DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  warehouse    Warehouse    @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, warehouseId, variantId, receivedAt])
+  @@map("inv_cost_layers")
+}
+
+model ReorderPolicy {
+  id               String   @id @default(uuid()) @db.Char(36)
+  organizationId   String   @db.Char(36)
+  variantId        String   @db.Char(36)
+  leadTimeDays     Int      @default(14)
+  serviceLevelPct  Decimal  @default(95.00) @db.Decimal(5, 2)
+  orderCost        Decimal  @default(1500.00) @db.Decimal(14, 2)
+  holdingCostPct   Decimal  @default(20.00) @db.Decimal(5, 2)
+  minOrderQty      Int      @default(10)
+  packSize         Int      @default(5)
+  safetyStock      Int      @default(10)
+  reorderPoint     Int      @default(25)
+  updatedAt        DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, variantId])
+  @@map("inv_reorder_policies")
+}
+
+// ============================================================================
+// PHASE 5 (M07): Enterprise Order Management, Payments, COD & Cart
+// ============================================================================
+
+model OrderSequence {
+  id             String @id @default(uuid()) @db.Char(36)
+  organizationId String @db.Char(36)
+  year           Int
+  lastValue      Int    @default(0)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, year])
+  @@map("ord_sequences")
+}
+
+model Order {
+  id                  String    @id @default(uuid()) @db.Char(36)
+  organizationId      String    @db.Char(36)
+  orderNumber         String    @db.VarChar(48)
+  trackingToken       String    @unique @db.VarChar(80)
+  salesChannel        String    @default("MANUAL_ADMIN") @db.VarChar(40) // WEBSITE | MANUAL_ADMIN | INSTAGRAM | FACEBOOK | WHATSAPP | PHONE | POS | WHOLESALE
+  orderStatus         String    @default("DRAFT") @db.VarChar(32) // DRAFT | PENDING_CONFIRMATION | UNDER_REVIEW | CONFIRMED | PROCESSING | COMPLETED | CANCELLED | CLOSED
+  paymentStatus       String    @default("UNPAID") @db.VarChar(32) // UNPAID | PENDING | PARTIALLY_PAID | PAID | FAILED | PARTIALLY_REFUNDED | REFUNDED
+  fulfillmentStatus   String    @default("UNALLOCATED") @db.VarChar(32) // UNALLOCATED | RESERVED | PICKING | PACKED | PARTIALLY_FULFILLED | FULFILLED | CANCELLED
+  shipmentStatus      String    @default("NOT_SHIPPED") @db.VarChar(32) // NOT_SHIPPED | READY_TO_SHIP | DISPATCHED | IN_TRANSIT | DELIVERED | DELIVERY_FAILED | RTO
+  returnStatus        String    @default("NONE") @db.VarChar(32) // NONE | REQUESTED | APPROVED | RECEIVED | PARTIALLY_RETURNED | RETURNED
+  paymentMethod       String    @default("COD") @db.VarChar(32) // COD | CASH | BANK_TRANSFER | ONLINE | ADVANCE
+  currency            String    @default("PKR") @db.Char(3)
+
+  customerId          String?   @db.Char(36)
+  customerName        String    @db.VarChar(160)
+  customerPhone       String    @db.VarChar(40)
+  customerEmail       String?   @db.VarChar(180)
+  shippingCity        String?   @db.VarChar(80)
+
+  grossSubtotal       Decimal   @default(0.00) @db.Decimal(16, 2)
+  itemDiscountTotal   Decimal   @default(0.00) @db.Decimal(16, 2)
+  orderDiscountTotal  Decimal   @default(0.00) @db.Decimal(16, 2)
+  couponCode          String?   @db.VarChar(48)
+  couponDiscountTotal Decimal   @default(0.00) @db.Decimal(16, 2)
+  taxTotal            Decimal   @default(0.00) @db.Decimal(16, 2)
+  shippingCharge      Decimal   @default(0.00) @db.Decimal(16, 2)
+  codCharge           Decimal   @default(0.00) @db.Decimal(16, 2)
+  grandTotal          Decimal   @default(0.00) @db.Decimal(16, 2)
+  paidAmount          Decimal   @default(0.00) @db.Decimal(16, 2)
+  refundedAmount      Decimal   @default(0.00) @db.Decimal(16, 2)
+  codAmount           Decimal   @default(0.00) @db.Decimal(16, 2)
+  codCollectedAmount  Decimal   @default(0.00) @db.Decimal(16, 2)
+  codSettled          Boolean   @default(false)
+  estimatedCost       Decimal   @default(0.00) @db.Decimal(16, 2)
+
+  riskScore           Int       @default(0)
+  riskLevel           String    @default("LOW") @db.VarChar(24) // LOW | MEDIUM | HIGH | REVIEW
+  riskSignals         Json?
+  trackingNumber      String?   @db.VarChar(80)
+  courierName         String?   @db.VarChar(80)
+  customerNote        String?   @db.Text
+  idempotencyKey      String?   @db.VarChar(160)
+  version             Int       @default(1)
+  createdById         String?   @db.Char(36)
+  confirmedAt         DateTime?
+  dispatchedAt        DateTime?
+  deliveredAt         DateTime?
+  cancelledAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  organization  Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  items         OrderItem[]
+  addresses     OrderAddress[]
+  payments      OrderPayment[]
+  statusHistory OrderStatusHistory[]
+  notes         OrderNote[]
+
+  @@unique([organizationId, orderNumber])
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, orderStatus, createdAt])
+  @@index([organizationId, paymentStatus])
+  @@index([organizationId, customerPhone])
+  @@map("ord_orders")
+}
+
+model OrderItem {
+  id             String  @id @default(uuid()) @db.Char(36)
+  orderId        String  @db.Char(36)
+  productId      String  @db.Char(36)
+  variantId      String  @db.Char(36)
+  warehouseId    String? @db.Char(36)
+  reservationId  String? @db.Char(36)
+  productTitle   String  @db.VarChar(220)
+  variantTitle   String  @db.VarChar(140)
+  sku            String  @db.VarChar(100)
+  thumbnailUrl   String? @db.VarChar(500)
+  quantity       Int
+  dispatchedQty  Int     @default(0)
+  cancelledQty   Int     @default(0)
+  returnedQty    Int     @default(0)
+  unitCost       Decimal @default(0.00) @db.Decimal(14, 2)
+  listPrice      Decimal @db.Decimal(14, 2)
+  discountPct    Decimal @default(0.00) @db.Decimal(7, 2)
+  discountAmount Decimal @default(0.00) @db.Decimal(14, 2)
+  unitPrice      Decimal @db.Decimal(14, 2)
+  taxAmount      Decimal @default(0.00) @db.Decimal(14, 2)
+  lineTotal      Decimal @db.Decimal(16, 2)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([variantId])
+  @@map("ord_items")
+}
+
+model OrderAddress {
+  id           String  @id @default(uuid()) @db.Char(36)
+  orderId      String  @db.Char(36)
+  type         String  @default("SHIPPING") @db.VarChar(20) // SHIPPING | BILLING
+  fullName     String  @db.VarChar(160)
+  phone        String  @db.VarChar(40)
+  country      String  @default("Pakistan") @db.VarChar(80)
+  province     String? @db.VarChar(80)
+  city         String  @db.VarChar(80)
+  area         String? @db.VarChar(120)
+  postalCode   String? @db.VarChar(20)
+  streetLine   String  @db.VarChar(255)
+  landmark     String? @db.VarChar(160)
+  instructions String? @db.VarChar(255)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("ord_addresses")
+}
+
+model OrderPayment {
+  id             String    @id @default(uuid()) @db.Char(36)
+  orderId        String    @db.Char(36)
+  paymentNumber  String    @db.VarChar(60)
+  method         String    @db.VarChar(32) // COD | CASH | BANK_TRANSFER | ONLINE | ADVANCE
+  amount         Decimal   @db.Decimal(16, 2)
+  currency       String    @default("PKR") @db.Char(3)
+  status         String    @default("CAPTURED") @db.VarChar(32) // INITIATED | PENDING | CAPTURED | FAILED | REFUNDED
+  reference      String?   @db.VarChar(120)
+  notes          String?   @db.VarChar(255)
+  verifiedById   String?   @db.Char(36)
+  paidAt         DateTime  @default(now())
+  createdAt      DateTime  @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([status])
+  @@map("ord_payments")
+}
+
+model OrderStatusHistory {
+  id             String   @id @default(uuid()) @db.Char(36)
+  orderId        String   @db.Char(36)
+  field          String   @db.VarChar(32) // ORDER | PAYMENT | FULFILLMENT | SHIPMENT | RETURN
+  previousStatus String?  @db.VarChar(32)
+  newStatus      String   @db.VarChar(32)
+  reason         String?  @db.VarChar(255)
+  actorId        String?  @db.Char(36)
+  createdAt      DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@map("ord_status_history")
+}
+
+model OrderNote {
+  id         String   @id @default(uuid()) @db.Char(36)
+  orderId    String   @db.Char(36)
+  isInternal Boolean  @default(true)
+  body       String   @db.Text
+  authorId   String?  @db.Char(36)
+  createdAt  DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("ord_notes")
+}
+
+model Coupon {
+  id             String    @id @default(uuid()) @db.Char(36)
+  organizationId String    @db.Char(36)
+  code           String    @db.VarChar(48)
+  discountType   String    @default("PERCENTAGE") @db.VarChar(24) // PERCENTAGE | FIXED
+  discountValue  Decimal   @db.Decimal(14, 2)
+  minOrderAmount Decimal   @default(0.00) @db.Decimal(14, 2)
+  maxDiscount    Decimal?  @db.Decimal(14, 2)
+  usageLimit     Int?
+  usedCount      Int       @default(0)
+  isActive       Boolean   @default(true)
+  startsAt       DateTime?
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, code])
+  @@map("ord_coupons")
+}
+
+model ShoppingCart {
+  id             String     @id @default(uuid()) @db.Char(36)
+  organizationId String     @db.Char(36)
+  userId         String?    @db.Char(36)
+  guestToken     String?    @unique @db.VarChar(80)
+  currency       String     @default("PKR") @db.Char(3)
+  updatedAt      DateTime   @updatedAt
+  createdAt      DateTime   @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  items        CartItem[]
+
+  @@index([organizationId, userId])
+  @@map("ord_carts")
+}
+
+model CartItem {
+  id        String @id @default(uuid()) @db.Char(36)
+  cartId    String @db.Char(36)
+  variantId String @db.Char(36)
+  quantity  Int    @default(1)
+
+  cart ShoppingCart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, variantId])
+  @@map("ord_cart_items")
+}
+
+// ============================================================================
+// PHASE 6 (M08): Enterprise Shipping, Pakistani Multi-Courier & COD Engine
+// ============================================================================
+
+model ShipmentSequence {
+  id             String @id @default(uuid()) @db.Char(36)
+  organizationId String @db.Char(36)
+  year           Int
+  lastValue      Int    @default(0)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, year])
+  @@map("shp_sequences")
+}
+
+model CourierAccount {
+  id               String   @id @default(uuid()) @db.Char(36)
+  organizationId   String   @db.Char(36)
+  providerCode     String   @db.VarChar(40) // TCS | LEOPARDS | POSTEX | MNP | TRAX | BLUEEX | CALL_COURIER | PAKISTAN_POST | INTERNAL_RIDER | CUSTOM
+  accountName      String   @db.VarChar(140)
+  connectionMode   String   @default("MANUAL") @db.VarChar(24) // DISCONNECTED | MANUAL | SANDBOX | TEST_ADAPTER | LIVE
+  accountNumber    String?  @db.VarChar(80)
+  originCity       String   @default("Karachi") @db.VarChar(80)
+  codEnabled       Boolean  @default(true)
+  maxWeightKg      Decimal  @default(30.00) @db.Decimal(8, 2)
+  pickupCutoff     String?  @db.VarChar(16)
+  isActive         Boolean  @default(true)
+  hasCredentials   Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  rateCards    ShippingRateCard[]
+  shipments    Shipment[]
+  manifests    ShipmentManifest[]
+  settlements  CourierSettlement[]
+
+  @@index([organizationId, providerCode])
+  @@map("shp_courier_accounts")
+}
+
+model ShippingRateCard {
+  id                String   @id @default(uuid()) @db.Char(36)
+  organizationId    String   @db.Char(36)
+  courierAccountId  String   @db.Char(36)
+  serviceName       String   @db.VarChar(80)
+  originCity        String   @db.VarChar(80)
+  destinationCity   String   @db.VarChar(80)
+  includedWeightKg  Decimal  @default(1.00) @db.Decimal(8, 2)
+  baseCharge        Decimal  @default(200.00) @db.Decimal(14, 2)
+  incrementKg       Decimal  @default(0.50) @db.Decimal(8, 2)
+  incrementCharge   Decimal  @default(50.00) @db.Decimal(14, 2)
+  volumetricDivisor Int      @default(5000)
+  fuelSurchargePct  Decimal  @default(0.00) @db.Decimal(6, 2)
+  codFeeFixed       Decimal  @default(0.00) @db.Decimal(14, 2)
+  rtoCharge         Decimal  @default(0.00) @db.Decimal(14, 2)
+  minDeliveryDays   Int      @default(2)
+  maxDeliveryDays   Int      @default(4)
+  successRatePct    Decimal  @default(92.00) @db.Decimal(5, 2)
+  rtoRatePct        Decimal  @default(6.00) @db.Decimal(5, 2)
+  sampleSize        Int      @default(0)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  courierAccount CourierAccount @relation(fields: [courierAccountId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, originCity, destinationCity])
+  @@map("shp_rate_cards")
+}
+
+model Shipment {
+  id                 String    @id @default(uuid()) @db.Char(36)
+  organizationId     String    @db.Char(36)
+  shipmentNumber     String    @db.VarChar(48)
+  orderId            String?   @db.Char(36)
+  orderNumber        String?   @db.VarChar(48)
+  warehouseId        String?   @db.Char(36)
+  courierAccountId   String?   @db.Char(36)
+  providerCode       String    @default("MANUAL") @db.VarChar(40)
+  trackingNumber     String?   @db.VarChar(100)
+  status             String    @default("BOOKED") @db.VarChar(32) // DRAFT | READY_TO_BOOK | BOOKING_UNKNOWN | BOOKED | LABEL_GENERATED | AWAITING_PICKUP | HANDED_OVER | IN_TRANSIT | OUT_FOR_DELIVERY | DELIVERY_FAILED | DELIVERED | RTO_INITIATED | RTO_DELIVERED | RETURN_RECEIVED | CANCELLED
+  customerName       String    @db.VarChar(160)
+  customerPhone      String    @db.VarChar(40)
+  originCity         String    @default("Karachi") @db.VarChar(80)
+  destinationCity    String    @db.VarChar(80)
+  actualWeightKg     Decimal   @default(0.50) @db.Decimal(8, 2)
+  volumetricWeightKg Decimal   @default(0.50) @db.Decimal(8, 2)
+  chargeableWeightKg Decimal   @default(0.50) @db.Decimal(8, 2)
+  lengthCm           Decimal   @default(25.00) @db.Decimal(8, 2)
+  widthCm            Decimal   @default(20.00) @db.Decimal(8, 2)
+  heightCm           Decimal   @default(8.00) @db.Decimal(8, 2)
+  shippingCost       Decimal   @default(0.00) @db.Decimal(14, 2)
+  codFee             Decimal   @default(0.00) @db.Decimal(14, 2)
+  codAmount          Decimal   @default(0.00) @db.Decimal(14, 2)
+  codCollected       Decimal   @default(0.00) @db.Decimal(14, 2)
+  expectedSettlement Decimal   @default(0.00) @db.Decimal(14, 2)
+  actualSettlement   Decimal   @default(0.00) @db.Decimal(14, 2)
+  discrepancyAmount  Decimal   @default(0.00) @db.Decimal(14, 2)
+  codSettled         Boolean   @default(false)
+  idempotencyKey     String?   @db.VarChar(160)
+  dispatchedAt       DateTime?
+  deliveredAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  organization   Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  courierAccount CourierAccount?         @relation(fields: [courierAccountId], references: [id], onDelete: SetNull)
+  trackingEvents ShipmentTrackingEvent[]
+
+  @@unique([organizationId, shipmentNumber])
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, status, createdAt])
+  @@index([trackingNumber])
+  @@map("shp_shipments")
+}
+
+model ShipmentTrackingEvent {
+  id               String   @id @default(uuid()) @db.Char(36)
+  shipmentId       String   @db.Char(36)
+  eventFingerprint String   @unique @db.VarChar(120)
+  providerStatus   String   @db.VarChar(80)
+  normalizedStatus String   @db.VarChar(32)
+  location         String?  @db.VarChar(120)
+  remarks          String?  @db.VarChar(255)
+  source           String   @default("API") @db.VarChar(24) // WEBHOOK | POLL | MANUAL
+  eventTimestamp   DateTime
+  receivedAt       DateTime @default(now())
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId, eventTimestamp])
+  @@map("shp_tracking_events")
+}
+
+model ShipmentManifest {
+  id               String    @id @default(uuid()) @db.Char(36)
+  organizationId   String    @db.Char(36)
+  manifestNumber   String    @db.VarChar(48)
+  courierAccountId String    @db.Char(36)
+  warehouseId      String?   @db.Char(36)
+  shipmentCount    Int       @default(0)
+  status           String    @default("OPEN") @db.VarChar(24) // OPEN | HANDED_OVER | CLOSED
+  handedOverAt     DateTime?
+  createdAt        DateTime  @default(now())
+
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  courierAccount CourierAccount @relation(fields: [courierAccountId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, manifestNumber])
+  @@map("shp_manifests")
+}
+
+model CourierSettlement {
+  id                 String   @id @default(uuid()) @db.Char(36)
+  organizationId     String   @db.Char(36)
+  settlementNumber   String   @db.VarChar(48)
+  courierAccountId   String   @db.Char(36)
+  expectedAmount     Decimal  @db.Decimal(16, 2)
+  actualAmount       Decimal  @db.Decimal(16, 2)
+  deductions         Decimal  @default(0.00) @db.Decimal(16, 2)
+  variance           Decimal  @default(0.00) @db.Decimal(16, 2)
+  bankReference      String?  @db.VarChar(120)
+  status             String   @default("PENDING") @db.VarChar(24) // PENDING | RECONCILED | DISCREPANCY
+  createdAt          DateTime @default(now())
+
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  courierAccount CourierAccount @relation(fields: [courierAccountId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, settlementNumber])
+  @@map("shp_settlements")
+}
+
+model DeliveryRider {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  name           String   @db.VarChar(140)
+  phone          String   @db.VarChar(40)
+  vehicleType    String   @default("MOTORBIKE") @db.VarChar(32)
+  zone           String?  @db.VarChar(80)
+  maxParcels     Int      @default(25)
+  codLimit       Decimal  @default(50000.00) @db.Decimal(14, 2)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, isActive])
+  @@map("shp_riders")
+}
+
+// ============================================================================
+// PHASE 7 (M09): Enterprise Returns, Refunds, Exchanges & Reverse Logistics
+// ============================================================================
+
+model ReturnSequence {
+  id             String @id @default(uuid()) @db.Char(36)
+  organizationId String @db.Char(36)
+  prefix         String @db.VarChar(16) // RMA | EXC | REF
+  year           Int
+  lastValue      Int    @default(0)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, prefix, year])
+  @@map("ret_sequences")
+}
+
+model ReturnPolicy {
+  id                   String   @id @default(uuid()) @db.Char(36)
+  organizationId       String   @db.Char(36)
+  name                 String   @db.VarChar(140)
+  version              Int      @default(1)
+  isDefault            Boolean  @default(false)
+  isActive             Boolean  @default(true)
+  returnWindowDays     Int      @default(14)
+  exchangeWindowDays   Int      @default(14)
+  allowRefund          Boolean  @default(true)
+  allowSizeExchange    Boolean  @default(true)
+  allowColorExchange   Boolean  @default(true)
+  allowProductExchange Boolean  @default(true)
+  allowStoreCredit     Boolean  @default(true)
+  freeFirstExchange    Boolean  @default(true)
+  requireOriginalTags  Boolean  @default(true)
+  requireEvidence      Boolean  @default(false)
+  restockingFeePct     Decimal  @default(0.00) @db.Decimal(6, 2)
+  returnShippingFee    Decimal  @default(150.00) @db.Decimal(14, 2)
+  exchangeShippingFee  Decimal  @default(250.00) @db.Decimal(14, 2)
+  maxExchangesPerOrder Int      @default(2)
+  autoApproveThreshold Decimal  @default(5000.00) @db.Decimal(14, 2)
+  restrictedCategories Json?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, name, version])
+  @@index([organizationId, isActive, isDefault])
+  @@map("ret_policies")
+}
+
+model ReturnRequest {
+  id                    String    @id @default(uuid()) @db.Char(36)
+  organizationId        String    @db.Char(36)
+  rmaNumber             String    @db.VarChar(48)
+  trackingToken         String    @unique @db.VarChar(64)
+  orderId               String    @db.Char(36)
+  orderNumber           String    @db.VarChar(48)
+  warehouseId           String?   @db.Char(36)
+  policyId              String?   @db.Char(36)
+  policyVersion         Int       @default(1)
+  resolutionType        String    @default("REFUND") @db.VarChar(32) // REFUND | SIZE_EXCHANGE | COLOR_EXCHANGE | PRODUCT_EXCHANGE | REPLACEMENT | STORE_CREDIT
+  returnMethod          String    @default("COURIER_PICKUP") @db.VarChar(32) // COURIER_PICKUP | DROP_OFF | STORE_RETURN | SELF_SHIP
+  status                String    @default("SUBMITTED") @db.VarChar(36)
+  inspectionStatus      String    @default("PENDING") @db.VarChar(32) // PENDING | INSPECTED | PARTIAL | FAILED
+  refundStatus          String    @default("NOT_INITIATED") @db.VarChar(32)
+  reverseShipmentStatus String    @default("DRAFT") @db.VarChar(32)
+  reverseCourier        String?   @db.VarChar(48)
+  reverseTrackingNumber String?   @db.VarChar(100)
+  customerName          String    @db.VarChar(160)
+  customerPhone         String    @db.VarChar(40)
+  customerEmail         String?   @db.VarChar(180)
+  reasonSummary         String?   @db.VarChar(255)
+  customerNotes         String?   @db.Text
+  internalNotes         String?   @db.Text
+  merchandiseCredit     Decimal   @default(0.00) @db.Decimal(16, 2)
+  returnShippingFee     Decimal   @default(0.00) @db.Decimal(14, 2)
+  restockingFee         Decimal   @default(0.00) @db.Decimal(14, 2)
+  netRefundAmount       Decimal   @default(0.00) @db.Decimal(16, 2)
+  restoredCostValue     Decimal   @default(0.00) @db.Decimal(16, 2)
+  riskScore             Int       @default(0)
+  riskLevel             String    @default("LOW") @db.VarChar(24) // LOW | MEDIUM | HIGH | REVIEW
+  riskSignals           Json?
+  isDisputed            Boolean   @default(false)
+  disputeReason         String?   @db.VarChar(255)
+  policyOverrideReason  String?   @db.VarChar(255)
+  assignedToId          String?   @db.Char(36)
+  idempotencyKey        String?   @db.VarChar(160)
+  version               Int       @default(1)
+  approvedAt            DateTime?
+  receivedAt            DateTime?
+  inspectedAt           DateTime?
+  resolvedAt            DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  organization  Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  items         ReturnItem[]
+  statusHistory ReturnStatusHistory[]
+  evidence      ReturnEvidence[]
+  exchanges     ExchangeRequest[]
+  refunds       RefundRequest[]
+
+  @@unique([organizationId, rmaNumber])
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, orderId])
+  @@index([organizationId, customerPhone])
+  @@map("ret_requests")
+}
+
+model ReturnItem {
+  id                String  @id @default(uuid()) @db.Char(36)
+  returnRequestId   String  @db.Char(36)
+  orderItemId       String  @db.Char(36)
+  productId         String  @db.Char(36)
+  variantId         String  @db.Char(36)
+  warehouseId       String? @db.Char(36)
+  productTitle      String  @db.VarChar(220)
+  variantTitle      String  @db.VarChar(140)
+  sku               String  @db.VarChar(100)
+  color             String? @db.VarChar(60)
+  size              String? @db.VarChar(40)
+  thumbnailUrl      String? @db.VarChar(500)
+  requestedQty      Int
+  approvedQty       Int     @default(0)
+  receivedQty       Int     @default(0)
+  restockedQty      Int     @default(0)
+  damagedQty        Int     @default(0)
+  repairQty         Int     @default(0)
+  unitCost          Decimal @default(0.00) @db.Decimal(14, 2)
+  listPrice         Decimal @default(0.00) @db.Decimal(14, 2)
+  unitPrice         Decimal @default(0.00) @db.Decimal(14, 2)
+  allocatedDiscount Decimal @default(0.00) @db.Decimal(14, 2)
+  allocatedCoupon   Decimal @default(0.00) @db.Decimal(14, 2)
+  netPaidAmount     Decimal @default(0.00) @db.Decimal(16, 2)
+  refundableAmount  Decimal @default(0.00) @db.Decimal(16, 2)
+  reason            String  @db.VarChar(64)
+  conditionGrade    String? @db.VarChar(12) // A | B | C | D | E
+  disposition       String? @db.VarChar(32) // RESTOCK | REPACKAGE | REPAIR | DAMAGED | WRITE_OFF
+  inspectionScore   Int?
+  inspectionNotes   String? @db.VarChar(255)
+  inspectionData    Json?
+
+  returnRequest ReturnRequest @relation(fields: [returnRequestId], references: [id], onDelete: Cascade)
+
+  @@index([returnRequestId])
+  @@index([orderItemId])
+  @@index([variantId])
+  @@map("ret_items")
+}
+
+model ReturnStatusHistory {
+  id              String   @id @default(uuid()) @db.Char(36)
+  returnRequestId String   @db.Char(36)
+  field           String   @db.VarChar(32) // RETURN | INSPECTION | SHIPMENT | REFUND | EXCHANGE
+  previousStatus  String?  @db.VarChar(36)
+  newStatus       String   @db.VarChar(36)
+  reason          String?  @db.VarChar(255)
+  actorId         String?  @db.Char(36)
+  createdAt       DateTime @default(now())
+
+  returnRequest ReturnRequest @relation(fields: [returnRequestId], references: [id], onDelete: Cascade)
+
+  @@index([returnRequestId, createdAt])
+  @@map("ret_status_history")
+}
+
+model ReturnEvidence {
+  id              String   @id @default(uuid()) @db.Char(36)
+  returnRequestId String   @db.Char(36)
+  storageKey      String   @db.VarChar(500)
+  mimeType        String   @db.VarChar(80)
+  caption         String?  @db.VarChar(180)
+  uploadedBy      String   @default("CUSTOMER") @db.VarChar(24) // CUSTOMER | INSPECTOR | ADMIN
+  createdAt       DateTime @default(now())
+
+  returnRequest ReturnRequest @relation(fields: [returnRequestId], references: [id], onDelete: Cascade)
+
+  @@index([returnRequestId])
+  @@map("ret_evidence")
+}
+
+model ExchangeRequest {
+  id                   String    @id @default(uuid()) @db.Char(36)
+  organizationId       String    @db.Char(36)
+  exchangeNumber       String    @db.VarChar(48)
+  returnRequestId      String    @db.Char(36)
+  exchangeType         String    @default("SIZE") @db.VarChar(24) // SIZE | COLOR | PRODUCT | DEFECTIVE
+  status               String    @default("REQUESTED") @db.VarChar(36)
+  originalOrderId      String    @db.Char(36)
+  originalOrderItemId  String    @db.Char(36)
+  originalVariantId    String    @db.Char(36)
+  originalSku          String    @db.VarChar(100)
+  originalSize         String?   @db.VarChar(40)
+  originalColor        String?   @db.VarChar(60)
+  replacementVariantId String    @db.Char(36)
+  replacementProductId String    @db.Char(36)
+  replacementTitle     String    @db.VarChar(220)
+  replacementSku       String    @db.VarChar(100)
+  replacementSize      String?   @db.VarChar(40)
+  replacementColor     String?   @db.VarChar(60)
+  warehouseId          String    @db.Char(36)
+  quantity             Int       @default(1)
+  exchangeCredit       Decimal   @default(0.00) @db.Decimal(16, 2)
+  replacementAmount    Decimal   @default(0.00) @db.Decimal(16, 2)
+  exchangeShippingFee  Decimal   @default(0.00) @db.Decimal(14, 2)
+  priceDifference      Decimal   @default(0.00) @db.Decimal(16, 2) // >0 customer pays, <0 customer refund/credit
+  additionalPaid       Decimal   @default(0.00) @db.Decimal(16, 2)
+  reservationId        String?   @db.Char(36)
+  reservationExpiresAt DateTime?
+  replacementOrderId   String?   @db.Char(36)
+  idempotencyKey       String?   @db.VarChar(160)
+  dispatchedAt         DateTime?
+  completedAt          DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  organization  Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  returnRequest ReturnRequest @relation(fields: [returnRequestId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, exchangeNumber])
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, status, createdAt])
+  @@index([originalVariantId])
+  @@index([replacementVariantId])
+  @@map("ret_exchanges")
+}
+
+model RefundRequest {
+  id                String    @id @default(uuid()) @db.Char(36)
+  organizationId    String    @db.Char(36)
+  refundNumber      String    @db.VarChar(48)
+  returnRequestId   String?   @db.Char(36)
+  orderId           String    @db.Char(36)
+  method            String    @default("ORIGINAL_PAYMENT") @db.VarChar(32) // ORIGINAL_PAYMENT | BANK_TRANSFER | COD_ADVANCE | STORE_CREDIT | EXCHANGE_DIFF
+  status            String    @default("REQUESTED") @db.VarChar(32) // REQUESTED | CALCULATED | UNDER_REVIEW | APPROVED | PROCESSING | PROVIDER_PENDING | SUCCEEDED | PARTIALLY_SUCCEEDED | FAILED | UNKNOWN | CANCELLED | RECONCILED
+  requestedAmount   Decimal   @db.Decimal(16, 2)
+  approvedAmount    Decimal   @default(0.00) @db.Decimal(16, 2)
+  processedAmount   Decimal   @default(0.00) @db.Decimal(16, 2)
+  currency          String    @default("PKR") @db.Char(3)
+  bankReference     String?   @db.VarChar(120)
+  providerReference String?   @db.VarChar(120)
+  failureReason     String?   @db.VarChar(255)
+  notes             String?   @db.VarChar(255)
+  approvedById      String?   @db.Char(36)
+  idempotencyKey    String?   @db.VarChar(160)
+  processedAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  returnRequest ReturnRequest? @relation(fields: [returnRequestId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, refundNumber])
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, orderId, status])
+  @@map("ret_refunds")
+}
+
+model StoreCreditAccount {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  customerPhone  String   @db.VarChar(40)
+  customerName   String   @db.VarChar(160)
+  customerEmail  String?  @db.VarChar(180)
+  currency       String   @default("PKR") @db.Char(3)
+  balance        Decimal  @default(0.00) @db.Decimal(16, 2)
+  version        Int      @default(1)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  ledger       StoreCreditLedger[]
+
+  @@unique([organizationId, customerPhone])
+  @@index([organizationId, balance])
+  @@map("ret_store_credit_accounts")
+}
+
+model StoreCreditLedger {
+  id             String   @id @default(uuid()) @db.Char(36)
+  accountId      String   @db.Char(36)
+  type           String   @db.VarChar(24) // ISSUE | REDEEM | REVERSAL | ADJUSTMENT
+  amount         Decimal  @db.Decimal(16, 2)
+  balanceAfter   Decimal  @db.Decimal(16, 2)
+  referenceType  String?  @db.VarChar(32)
+  referenceId    String?  @db.VarChar(80)
+  reason         String?  @db.VarChar(255)
+  idempotencyKey String?  @unique @db.VarChar(160)
+  actorId        String?  @db.Char(36)
+  createdAt      DateTime @default(now())
+
+  account StoreCreditAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, createdAt])
+  @@map("ret_store_credit_ledger")
+}
+
+// ============================================================================
+// PHASE 8 (M10): Enterprise Customer Relationship Management (CRM)
+// ============================================================================
+
+model CustomerSequence {
+  id             String @id @default(uuid()) @db.Char(36)
+  organizationId String @db.Char(36)
+  year           Int
+  lastValue      Int    @default(0)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, year])
+  @@map("cust_sequences")
+}
+
+model Customer {
+  id                    String    @id @default(uuid()) @db.Char(36)
+  organizationId        String    @db.Char(36)
+  customerCode          String    @db.VarChar(48) // FRM-CUS-2026-000001
+  userId                String?   @db.Char(36)
+  customerType          String    @default("GUEST") @db.VarChar(24) // GUEST | REGISTERED | MANUAL | RETAIL | WHOLESALE | CORPORATE
+  status                String    @default("ACTIVE") @db.VarChar(24) // ACTIVE | INACTIVE | ARCHIVED | MERGED
+  firstName             String    @db.VarChar(100)
+  lastName              String?   @db.VarChar(100)
+  displayName           String    @db.VarChar(180)
+  companyName           String?   @db.VarChar(160)
+  primaryPhone          String?   @db.VarChar(40)
+  alternatePhone        String?   @db.VarChar(40)
+  phoneVerified         Boolean   @default(false)
+  primaryEmail          String?   @db.VarChar(180)
+  emailVerified         Boolean   @default(false)
+  country               String    @default("Pakistan") @db.VarChar(80)
+  province              String?   @db.VarChar(80)
+  city                  String?   @db.VarChar(80)
+  preferredLanguage     String    @default("en") @db.VarChar(12)
+  preferredPayment      String?   @db.VarChar(32)
+  preferredSize         String?   @db.VarChar(24)
+  preferredCategory     String?   @db.VarChar(80)
+  preferredFabric       String?   @db.VarChar(80)
+  source                String    @default("STOREFRONT") @db.VarChar(32)
+  tags                  Json?
+  marketingEmailConsent Boolean   @default(false)
+  marketingSmsConsent   Boolean   @default(false)
+  riskScore             Int       @default(0)
+  riskLevel             String    @default("LOW") @db.VarChar(24) // LOW | MEDIUM | HIGH | REVIEW
+  assignedToId          String?   @db.Char(36)
+  mergedIntoCustomerId  String?   @db.Char(36)
+  idempotencyKey        String?   @db.VarChar(160)
+  version               Int       @default(1)
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  organization   Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  addresses      CustomerAddress[]
+  preferences    CustomerPreference[]
+  measurements   CustomerMeasurement[]
+  notes          CustomerNote[]
+  tasks          CustomerTask[]
+  activities     CustomerActivity[]
+  consentHistory CustomerConsentHistory[]
+
+  @@unique([organizationId, customerCode])
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, primaryPhone])
+  @@index([organizationId, primaryEmail])
+  @@index([organizationId, status, city])
+  @@map("cust_customers")
+}
+
+model CustomerAddress {
+  id           String   @id @default(uuid()) @db.Char(36)
+  customerId   String   @db.Char(36)
+  label        String   @default("Home") @db.VarChar(40)
+  fullName     String   @db.VarChar(160)
+  phone        String   @db.VarChar(40)
+  country      String   @default("Pakistan") @db.VarChar(80)
+  province     String?  @db.VarChar(80)
+  city         String   @db.VarChar(80)
+  area         String?  @db.VarChar(120)
+  postalCode   String?  @db.VarChar(20)
+  streetLine   String   @db.VarChar(255)
+  landmark     String?  @db.VarChar(160)
+  instructions String?  @db.VarChar(255)
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("cust_addresses")
+}
+
+model CustomerPreference {
+  id         String   @id @default(uuid()) @db.Char(36)
+  customerId String   @db.Char(36)
+  prefType   String   @db.VarChar(40) // CATEGORY | SIZE | COLOR | FABRIC | FIT | OCCASION | SEASON | BRAND
+  prefValue  String   @db.VarChar(100)
+  source     String   @default("EXPLICIT") @db.VarChar(24) // EXPLICIT | INFERRED | ADMIN | AI
+  score      Decimal  @default(1.0000) @db.Decimal(10, 4)
+  updatedAt  DateTime @updatedAt
+  createdAt  DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, prefType, prefValue])
+  @@map("cust_preferences")
+}
+
+model CustomerMeasurement {
+  id           String   @id @default(uuid()) @db.Char(36)
+  customerId   String   @db.Char(36)
+  category     String   @default("T-SHIRTS") @db.VarChar(48)
+  preferredFit String   @default("REGULAR") @db.VarChar(24)
+  chestCm      Decimal? @db.Decimal(7, 2)
+  waistCm      Decimal? @db.Decimal(7, 2)
+  hipCm        Decimal? @db.Decimal(7, 2)
+  shoulderCm   Decimal? @db.Decimal(7, 2)
+  sleeveCm     Decimal? @db.Decimal(7, 2)
+  inseamCm     Decimal? @db.Decimal(7, 2)
+  lengthCm     Decimal? @db.Decimal(7, 2)
+  heightCm     Decimal? @db.Decimal(7, 2)
+  footCm       Decimal? @db.Decimal(7, 2)
+  updatedAt    DateTime @updatedAt
+  createdAt    DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, category])
+  @@map("cust_measurements")
+}
+
+model CustomerSegment {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  name           String   @db.VarChar(120)
+  description    String?  @db.VarChar(255)
+  segmentType    String   @default("DYNAMIC") @db.VarChar(24) // DYNAMIC | MANUAL
+  logic          String   @default("AND") @db.VarChar(8) // AND | OR
+  rules          Json?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, name])
+  @@map("cust_segments")
+}
+
+model CustomerNote {
+  id         String   @id @default(uuid()) @db.Char(36)
+  customerId String   @db.Char(36)
+  body       String   @db.Text
+  authorId   String?  @db.Char(36)
+  createdAt  DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, createdAt])
+  @@map("cust_notes")
+}
+
+model CustomerTask {
+  id           String    @id @default(uuid()) @db.Char(36)
+  customerId   String    @db.Char(36)
+  title        String    @db.VarChar(180)
+  priority     String    @default("MEDIUM") @db.VarChar(16) // LOW | MEDIUM | HIGH
+  status       String    @default("OPEN") @db.VarChar(24) // OPEN | IN_PROGRESS | DONE | CANCELLED
+  dueDate      DateTime?
+  assignedToId String?   @db.Char(36)
+  notes        String?   @db.VarChar(255)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, status])
+  @@map("cust_tasks")
+}
+
+model CustomerActivity {
+  id               String   @id @default(uuid()) @db.Char(36)
+  customerId       String   @db.Char(36)
+  eventType        String   @db.VarChar(48)
+  summary          String   @db.VarChar(255)
+  referenceType    String?  @db.VarChar(32)
+  referenceId      String?  @db.VarChar(80)
+  eventFingerprint String?  @unique @db.VarChar(120)
+  actorId          String?  @db.Char(36)
+  createdAt        DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, createdAt])
+  @@map("cust_activities")
+}
+
+model CustomerConsentHistory {
+  id         String   @id @default(uuid()) @db.Char(36)
+  customerId String   @db.Char(36)
+  channel    String   @db.VarChar(24) // EMAIL | SMS | WHATSAPP
+  purpose    String   @db.VarChar(32) // MARKETING | TRANSACTIONAL
+  granted    Boolean
+  source     String   @default("ADMIN") @db.VarChar(40)
+  actorId    String?  @db.Char(36)
+  createdAt  DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, createdAt])
+  @@map("cust_consent_history")
+}
+
+model CustomerMergeHistory {
+  id                 String   @id @default(uuid()) @db.Char(36)
+  organizationId     String   @db.Char(36)
+  survivingId        String   @db.Char(36)
+  mergedId           String   @db.Char(36)
+  survivingCode      String   @db.VarChar(48)
+  mergedCode         String   @db.VarChar(48)
+  reason             String   @db.VarChar(255)
+  actorId            String?  @db.Char(36)
+  snapshotBeforeJson Json?
+  createdAt          DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@map("cust_merge_history")
+}
+
+model CustomerAutomationRule {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  name           String   @db.VarChar(140)
+  triggerEvent   String   @db.VarChar(64)
+  conditionJson  Json?
+  actionType     String   @db.VarChar(48) // ADD_TAG | CREATE_TASK | SEND_EMAIL | NOTIFY_ADMIN
+  actionConfig   Json?
+  graphJson      Json? // @xyflow/react nodes & edges snapshot
+  isActive       Boolean  @default(false)
+  version        Int      @default(1)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization                  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  executions   CustomerAutomationExecution[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId, isActive, triggerEvent])
+  @@map("cust_automation_rules")
+}
+
+model CustomerAutomationExecution {
+  id               String   @id @default(uuid()) @db.Char(36)
+  ruleId           String   @db.Char(36)
+  organizationId   String   @db.Char(36)
+  customerId       String?  @db.Char(36)
+  eventFingerprint String   @unique @db.VarChar(120)
+  status           String   @default("COMPLETED") @db.VarChar(24) // COMPLETED | SUPPRESSED_CONSENT | SKIPPED | FAILED
+  resultSummary    String?  @db.VarChar(255)
+  createdAt        DateTime @default(now())
+
+  rule CustomerAutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@index([ruleId, createdAt])
+  @@map("cust_automation_executions")
+}
+
+
+// ============================================================================
+// PHASE 8A.37 — AURA PERSISTENT MEMORY, APPROVALS, KNOWLEDGE & AUDIT (M24)
+// ============================================================================
+
+model AuraConversation {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  userId         String   @db.Char(36)
+  title          String?  @db.VarChar(180)
+  summary        String?  @db.Text
+  activeContext  Json?
+  privacyMode    Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  turns        AuraConversationTurn[]
+
+  @@index([organizationId, userId, updatedAt])
+  @@map("aura_conversations")
+}
+
+model AuraConversationTurn {
+  id             String   @id @default(uuid()) @db.Char(36)
+  conversationId String   @db.Char(36)
+  role           String   @db.VarChar(24) // USER | AURA | SYSTEM
+  content        String   @db.Text
+  intent         String?  @db.VarChar(64)
+  agentId        String?  @db.VarChar(48)
+  traceId        String?  @db.VarChar(64)
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  conversation AuraConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("aura_conversation_turns")
+}
+
+model AuraMemory {
+  id             String    @id @default(uuid()) @db.Char(36)
+  organizationId String    @db.Char(36)
+  userId         String    @db.Char(36)
+  scope          String    @default("USER_PREFERENCE") @db.VarChar(32) // USER_PREFERENCE | SESSION_CONTEXT | APPROVED_FACT
+  memoryKey      String    @db.VarChar(120)
+  memoryValue    String    @db.Text
+  source         String    @default("EXPLICIT") @db.VarChar(32)
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId, memoryKey])
+  @@index([organizationId, userId, scope])
+  @@map("aura_memories")
+}
+
+model AuraApproval {
+  id                String    @id @default(uuid()) @db.Char(36)
+  organizationId    String    @db.Char(36)
+  requestedByUserId String    @db.Char(36)
+  toolId            String    @db.VarChar(80)
+  title             String    @db.VarChar(180)
+  summary           String    @db.Text
+  riskLevel         String    @default("LEVEL_4") @db.VarChar(16)
+  payloadJson       Json
+  payloadDigest     String    @db.VarChar(64)
+  resourceIdsJson   Json?
+  status            String    @default("PENDING") @db.VarChar(32) // PENDING | APPROVED | REJECTED | EXPIRED | EXECUTING | COMPLETED | FAILED | CANCELLED
+  idempotencyKey    String    @unique @db.VarChar(120)
+  expiresAt         DateTime
+  decidedByUserId   String?   @db.Char(36)
+  decidedAt         DateTime?
+  decisionNote      String?   @db.VarChar(255)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status, expiresAt])
+  @@map("aura_approvals")
+}
+
+model AuraAuditEvent {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @db.Char(36)
+  userId         String   @db.Char(36)
+  action         String   @db.VarChar(80)
+  agentId        String   @db.VarChar(48)
+  riskLevel      String   @default("LEVEL_1") @db.VarChar(16)
+  status         String   @db.VarChar(32)
+  traceId        String   @db.VarChar(64)
+  summary        String   @db.VarChar(255)
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("aura_audit_events")
+}
+
+model AuraKnowledgeDocument {
+  id                          String   @id @default(uuid()) @db.Char(36)
+  organizationId              String   @db.Char(36)
+  externalDocId               String   @db.VarChar(80)
+  title                       String   @db.VarChar(200)
+  filename                    String   @db.VarChar(200)
+  sourceType                  String   @default("policy") @db.VarChar(40)
+  moduleCode                  String   @default("M24") @db.VarChar(16)
+  version                     Int      @default(1)
+  status                      String   @default("PUBLISHED") @db.VarChar(24)
+  sensitivity                 String   @default("INTERNAL") @db.VarChar(24)
+  embeddingModel              String   @db.VarChar(120)
+  contentChecksum             String   @db.VarChar(64)
+  chunksCount                 Int      @default(0)
+  untrustedInstructionFlagged Boolean  @default(false)
+  createdAt                   DateTime @default(now())
+  updatedAt                   DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, externalDocId])
+  @@index([organizationId, moduleCode, status])
+  @@map("aura_knowledge_documents")
+}

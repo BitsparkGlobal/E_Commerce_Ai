@@ -1,0 +1,6 @@
+# Optional NLP / Hugging Face Transformers dependencies
+# Install separately when local LLM/embedding models are enabled:
+#   pip install -r requirements-optional-nlp.txt
+transformers>=4.46.0
+accelerate>=1.1.0
+sentence-transformers>=3.3.0

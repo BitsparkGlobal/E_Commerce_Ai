@@ -1,0 +1,4 @@
+# Optional ONNX Runtime inference dependencies
+# Install separately for optimized CPU/GPU model serving:
+#   pip install -r requirements-optional-onnx.txt
+onnxruntime>=1.20.0

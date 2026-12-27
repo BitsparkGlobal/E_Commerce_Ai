@@ -1,0 +1,6 @@
+# Optional ML & virtual try-on model dependencies
+# Do NOT install during initial bootstrap (large weights & GPU dependencies).
+diffusers>=0.31.0
+safetensors>=0.4.5
+controlnet-aux>=0.0.9
+mediapipe>=0.10.18

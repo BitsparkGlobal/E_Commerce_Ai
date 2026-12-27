@@ -1,0 +1,4 @@
+# Optional speech-to-text dependencies (Faster-Whisper)
+# Install separately when voice assistant features are enabled:
+#   pip install -r requirements-optional-audio.txt
+faster-whisper>=1.1.0

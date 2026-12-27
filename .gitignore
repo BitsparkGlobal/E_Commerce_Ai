@@ -1,0 +1,62 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Build outputs
+.next/
+out/
+dist/
+build/
+.turbo/
+*.tsbuildinfo
+
+# Environment & Secrets
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+!.env.example
+
+# Testing & Coverage
+coverage/
+playwright-report/
+test-results/
+.pytest_cache/
+
+# Local Uploaded Media Storage
+Backend/storage/uploads/*
+Backend/storage/private/*
+Backend/storage/temporary/*
+Backend/storage/quarantine/*
+Backend/storage/exports/*
+Backend/storage/trash/*
+!Backend/storage/**/.gitkeep
+
+# Logs & OS
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+
+# Prisma
+Backend/src/generated/
+
+# AI local models/weights
+Ai/models_cache/
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.bin

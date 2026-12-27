@@ -1,0 +1,6 @@
+# Optional deep learning / PyTorch dependencies
+# Install separately when GPU/ML workloads are enabled:
+#   pip install -r requirements-optional-pytorch.txt
+torch>=2.5.0
+torchvision>=0.20.0
+torchaudio>=2.5.0

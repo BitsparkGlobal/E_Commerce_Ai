@@ -1,0 +1,156 @@
+/* ==========================================================================
+   FORME Admin Design System — Scoped Theme Tokens (Phase 2.1)
+   Preserves storefront and auth styling outside .admin-root
+   Reference: Minimal clean geometric light dashboard (#F3F5F6 + #FFFFFF)
+   ========================================================================== */
+
+.admin-root {
+  --admin-background: #f3f5f6;
+  --admin-surface: #ffffff;
+  --admin-surface-secondary: #f7f8f9;
+  --admin-surface-hover: #f0f2f4;
+
+  --admin-primary: #202024;
+  --admin-primary-hover: #101012;
+  --admin-primary-foreground: #ffffff;
+
+  --admin-text-primary: #171719;
+  --admin-text-secondary: #62666d;
+  --admin-text-muted: #737780;
+
+  --admin-border: #e8eaed;
+  --admin-divider: #f0f1f3;
+
+  /* Reference Accent Colors */
+  --admin-green: #10b83f;
+  --admin-green-light: #e8f8ed;
+  --admin-green-dark: #0a7d2a;
+
+  --admin-blue: #2878ff;
+  --admin-blue-light: #eaf2ff;
+  --admin-blue-dark: #1553bd;
+
+  --admin-pink: #ff398b;
+  --admin-pink-light: #ffebf3;
+  --admin-pink-dark: #c0145e;
+
+  --admin-orange: #ff8b38;
+  --admin-orange-light: #fff3ea;
+  --admin-orange-dark: #b8530d;
+
+  --admin-yellow: #f5b942;
+  --admin-yellow-light: #fef7e7;
+  --admin-yellow-dark: #946509;
+
+  --admin-red: #e5484d;
+  --admin-red-light: #feeced;
+  --admin-red-dark: #b02127;
+
+  --admin-purple: #8664f6;
+  --admin-purple-light: #f2eefe;
+  --admin-purple-dark: #5433c7;
+
+  /* Layout Dimensions */
+  --admin-page-padding: clamp(16px, 2vw, 28px);
+  --admin-navbar-height: 66px;
+  --admin-content-gap: 18px;
+  --admin-card-padding: 22px;
+  --admin-card-gap: 16px;
+  --admin-sidebar-expanded: 264px;
+  --admin-sidebar-compact: 72px;
+  --admin-input-height: 44px;
+  --admin-button-height: 40px;
+
+  /* Radius Scale */
+  --admin-radius-sm: 8px;
+  --admin-radius-md: 12px;
+  --admin-radius-lg: 16px;
+  --admin-radius-card: 20px;
+  --admin-radius-panel: 24px;
+  --admin-radius-pill: 9999px;
+
+  /* Subtle Elevation Shadows */
+  --admin-shadow-card: 0 1px 2px rgba(23, 23, 25, 0.03), 0 4px 16px -6px rgba(23, 23, 25, 0.04);
+  --admin-shadow-card-hover: 0 6px 24px -8px rgba(23, 23, 25, 0.08);
+  --admin-shadow-nav: 0 2px 12px -4px rgba(23, 23, 25, 0.05), 0 0 0 1px rgba(232, 234, 237, 0.85);
+  --admin-shadow-dropdown: 0 14px 36px -10px rgba(23, 23, 25, 0.14), 0 0 0 1px rgba(232, 234, 237, 0.9);
+  --admin-shadow-modal: 0 24px 60px -16px rgba(23, 23, 25, 0.22);
+  --admin-shadow-focus: 0 0 0 3px rgba(32, 32, 36, 0.1);
+
+  /* Typography */
+  font-family: var(--font-plus-jakarta), var(--font-inter), system-ui, sans-serif;
+  background-color: var(--admin-background);
+  color: var(--admin-text-primary);
+  min-height: 100dvh;
+}
+
+.admin-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dimensional circular stat icon matching the reference */
+.admin-metric-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  color: #ffffff;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.admin-metric-icon::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  pointer-events: none;
+}
+
+.admin-metric-icon-green {
+  background: linear-gradient(155deg, #27d959 0%, #10b83f 55%, #0a9631 100%);
+  box-shadow: 0 6px 14px -4px rgba(16, 184, 63, 0.42), inset 0 2px 3px rgba(255, 255, 255, 0.42);
+}
+
+.admin-metric-icon-blue {
+  background: linear-gradient(155deg, #4b94ff 0%, #2878ff 55%, #195de0 100%);
+  box-shadow: 0 6px 14px -4px rgba(40, 120, 255, 0.42), inset 0 2px 3px rgba(255, 255, 255, 0.42);
+}
+
+.admin-metric-icon-pink {
+  background: linear-gradient(155deg, #ff5ea2 0%, #ff398b 55%, #de2270 100%);
+  box-shadow: 0 6px 14px -4px rgba(255, 57, 139, 0.42), inset 0 2px 3px rgba(255, 255, 255, 0.42);
+}
+
+.admin-metric-icon-orange {
+  background: linear-gradient(155deg, #ffa45c 0%, #ff8b38 55%, #e26d1c 100%);
+  box-shadow: 0 6px 14px -4px rgba(255, 139, 56, 0.42), inset 0 2px 3px rgba(255, 255, 255, 0.42);
+}
+
+.admin-metric-icon-purple {
+  background: linear-gradient(155deg, #a285ff 0%, #8664f6 55%, #6845e0 100%);
+  box-shadow: 0 6px 14px -4px rgba(134, 100, 246, 0.42), inset 0 2px 3px rgba(255, 255, 255, 0.42);
+}
+
+.admin-metric-icon-yellow {
+  background: linear-gradient(155deg, #ffd06d 0%, #f5b942 55%, #d6981f 100%);
+  box-shadow: 0 6px 14px -4px rgba(245, 185, 66, 0.42), inset 0 2px 3px rgba(255, 255, 255, 0.42);
+}
+
+.admin-card {
+  background: var(--admin-surface);
+  border-radius: var(--admin-radius-card);
+  border: 1px solid var(--admin-border);
+  box-shadow: var(--admin-shadow-card);
+  transition: box-shadow 200ms ease, border-color 200ms ease, transform 200ms ease;
+}
+
+.admin-card-interactive:hover {
+  box-shadow: var(--admin-shadow-card-hover);
+  border-color: #dce0e4;
+}
+
+

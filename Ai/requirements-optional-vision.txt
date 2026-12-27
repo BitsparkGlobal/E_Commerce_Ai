@@ -1,0 +1,5 @@
+# Optional computer vision dependencies
+# Install separately when image processing/CV pipelines are enabled:
+#   pip install -r requirements-optional-vision.txt
+opencv-python-headless>=4.10.0
+albumentations>=1.4.0
