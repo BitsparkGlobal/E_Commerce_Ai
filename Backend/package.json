@@ -4,7 +4,7 @@
   "private": true,
   "description": "Fieldwork Supply enterprise NestJS Fastify API",
   "scripts": {
-    "build": "prisma generate && nest build",
+    "build": "prisma generate && nest build && node scripts/make-standalone-deps.mjs",
     "dev": "nest start --watch",
     "start": "node dist/main",
     "start:prod": "node dist/main",
