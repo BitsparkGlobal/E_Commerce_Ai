@@ -121,7 +121,7 @@ export function DashboardWidgetRenderer({
   isLoading?: boolean;
   onRequestExport?: () => void;
 }) {
-  const showPreviewCta = snapshot.mode === 'live';
+  const showPreviewCta = snapshot.mode === 'live' && process.env.NODE_ENV !== 'production';
 
   switch (widgetId) {
     case 'kpi_revenue':

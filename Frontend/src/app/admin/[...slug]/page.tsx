@@ -78,12 +78,14 @@ export default function AdminModuleCatchAllPage() {
         title={`${pageTitle} is scheduled for a future feature phase`}
         description="Routing, navigation, breadcrumbs, and permissions are already wired into the FORME admin shell. Business logic, tables, and APIs for this section can now be added directly without changing the master layout."
         action={
-          <Link
-            href="/admin/dev/components"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#202024] px-4 text-[12.5px] font-medium text-white hover:bg-[#101012]"
-          >
-            View component showcase <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          process.env.NODE_ENV !== 'production' ? (
+            <Link
+              href="/admin/dev/components"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#202024] px-4 text-[12.5px] font-medium text-white hover:bg-[#101012]"
+            >
+              View component showcase <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          ) : undefined
         }
       />
     </div>
